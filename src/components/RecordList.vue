@@ -56,7 +56,7 @@ function tap(id: string) {
     return
   }
   if (ui.selecting && !props.noSelect) ui.toggleSelect(id)
-  else ui.viewRecord(id)
+  else ui.viewRecord(id.split('#')[0]!)
 }
 
 // ---- carrying a row ------------------------------------------------------

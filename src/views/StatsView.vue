@@ -125,9 +125,20 @@ const subSum = (id: string) => subsOf(id).reduce((n, x) => n + x.total, 0)
 const inCat = (e: { categoryId: string }, id: string) =>
   (data.catMap.get(e.categoryId)?.parentId ?? e.categoryId) === id && (!subId.value || e.categoryId === subId.value)
 /** the records behind a category: the picked month if any, else the whole period; newest first */
+function recordsFor(hits: Entry[]) {
+  const ids = new Set(hits.map((e) => e.recordId))
+  const lineIds = new Set(hits.map((e) => e.lineId))
+  return data.records
+    .filter((r) => ids.has(r.id))
+    .flatMap((r) => {
+      if (r.lines.length < 2) return [r]
+      // a multi-item record shows each item that belongs here as its own row; tapping it opens the whole record
+      return r.lines.filter((l) => lineIds.has(l.id)).map((l) => ({ ...r, id: `${r.id}#${l.id}`, lines: [l], total: l.amount, split: undefined }))
+    })
+    .sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0))
+}
 function recordsOf(id: string) {
-  const ids = new Set(baseEntries.value.filter((e) => inCat(e, id)).map((e) => e.recordId))
-  return data.records.filter((r) => ids.has(r.id)).sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0))
+  return recordsFor(baseEntries.value.filter((e) => inCat(e, id)))
 }
 /** tap a sub-category: its records show below; tap it again to see them all */
 function pickSub(id: string) {
@@ -243,8 +254,7 @@ const itemRows = computed(() => {
 })
 /** the records behind one row, newest first */
 function recordsOfItem(key: string) {
-  const ids = new Set(shown.value.filter((e) => keysOf(e).includes(key)).map((e) => e.recordId))
-  return data.records.filter((r) => ids.has(r.id)).sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0))
+  return recordsFor(shown.value.filter((e) => keysOf(e).includes(key)))
 }
 
 /** how many months of budget the period holds */
