@@ -24,10 +24,10 @@ const { s } = useSettings()
 const sync = useSync()
 const push = usePush()
 
-/** where the Google Sheets sync stands; hidden until sync has been set up.
- *  `go`: a tap opens the sync settings, `sync`: a tap syncs right away */
+/** where the Google Drive sync stands, shown whether or not it has been set up.
+ *  `go`: a tap opens the sync settings, otherwise a tap syncs right away */
 const syncState = computed(() => {
-  if (!s.workerUrl) return null
+  if (!s.workerUrl) return { icon: CloudOff, tone: 'text-muted', spin: false, go: true, label: '尚未設定同步' }
   if (sync.syncing) return { icon: RefreshCw, tone: 'text-muted', spin: true, go: false, label: '同步中' }
   if (!sync.signedIn) return { icon: CloudOff, tone: 'text-danger', spin: false, go: true, label: '尚未登入 Google，無法同步' }
   if (sync.error) return { icon: CloudOff, tone: 'text-danger', spin: false, go: false, label: `同步失敗，點一下重試：${sync.error}` }
