@@ -16,7 +16,7 @@ import { exportBackup, importBackup } from '@/lib/backup'
 import { today } from '@/lib/date'
 import { createBackupFile, deleteAllAppFiles, deleteFile, DriveAuthError, listBackupFiles, readText, type BackupFile } from '@/lib/google/drive'
 import { listLegacyFiles, trashFile } from '@/lib/google/legacy'
-import { runSync } from '@/lib/google/syncEngine'
+import { runSync, type ReminderShare } from '@/lib/google/syncEngine'
 import { autoPostDue } from '@/lib/recurrence'
 import { useSettings } from './settings'
 import { useUi } from './ui'
@@ -90,6 +90,7 @@ export const useSync = defineStore('sync', () => {
     await revokeToken()
     signedIn.value = false
     settings.s.syncFileId = ''
+    settings.s.syncFileTime = ''
     settings.s.lastSyncAt = 0
   }
 
@@ -101,6 +102,7 @@ export const useSync = defineStore('sync', () => {
     await deleteAllAppFiles(token)
     if (hasLegacyAccess()) for (const id of await listLegacyFiles(token)) await trashFile(token, id)
     settings.s.syncFileId = ''
+    settings.s.syncFileTime = ''
     settings.s.spreadsheetId = ''
   }
 
@@ -154,6 +156,20 @@ export const useSync = defineStore('sync', () => {
     await sync({ loud: false })
   }
 
+  /** what the last sync left behind, for skipping the download when the cloud file has not changed since */
+  function lastKnown() {
+    if (!settings.s.syncFileTime || !settings.s.syncShare) return undefined
+    try {
+      return {
+        time: settings.s.syncFileTime,
+        share: JSON.parse(settings.s.syncShare) as ReminderShare,
+        localChanged: lastLocalChange() > settings.s.syncedChange,
+      }
+    } catch {
+      return undefined
+    }
+  }
+
   let running: Promise<boolean> | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -163,10 +179,13 @@ export const useSync = defineStore('sync', () => {
       syncing.value = true
       error.value = ''
       const started = Date.now()
+      // anything changed after this point is not known to be in the sync, so the next one still sends it
+      const changeAtStart = lastLocalChange()
       try {
         setWorkerUrl(settings.s.workerUrl)
         const attempt = () =>
           runSync({
+            last: lastKnown(),
             getToken: accessToken,
             fileId: settings.s.syncFileId,
             legacySheetId: settings.s.spreadsheetId,
@@ -188,6 +207,9 @@ export const useSync = defineStore('sync', () => {
           res = await attempt()
         }
         settings.s.syncFileId = res.fileId
+        settings.s.syncFileTime = res.fileTime
+        settings.s.syncShare = JSON.stringify(res.share)
+        settings.s.syncedChange = changeAtStart
         // carried over (or there was nothing to carry): the old spreadsheet is not looked at again
         settings.s.spreadsheetId = ''
         settings.s.seeded = false

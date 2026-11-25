@@ -87,7 +87,7 @@
 
 - 外觀：`theme`、`themeColor`。
 - 一次性遷移旗標：`palette`、`otherLast`、`ledgerTeal`、`incomeGroups`、`incomeInterest`、`catRefresh`、`seeded`。
-- 同步：`workerUrl`、`syncFileId`、`spreadsheetId`、`lastSyncAt`、`lastAutoBackup`。
+- 同步：`workerUrl`、`syncFileId`、`syncFileTime`、`syncShare`、`syncedChange`（這三個讓雲端檔案沒變時略過下載）、`spreadsheetId`、`lastSyncAt`、`lastAutoBackup`。
 - AI 辨識：`geminiKey`、`geminiModel`、`scanMode`。
 - 提醒與推播：`remindEnabled`、`remindTime`、`remindTimeAt`、`deviceId`、`remindOnElsewhere`、`remindHintDismissed`、`reminderSeen`、`reminderArchive`、`reminderHidden`。
 - 記帳習慣：`ledgerId`、`lastAccountId`、`amortize`、`tipDrag`。
@@ -130,7 +130,7 @@
 
 - `gis.ts`：Google 登入與權杖（透過 Worker 換發長效授權）、`aiToken`。
 - `drive.ts`：Drive 應用程式資料夾的讀寫、附圖檔案、備份檔案。
-- `syncEngine.ts`：`runSync`，把本機與雲端同一份檔案逐筆合併，較新的 `updatedAt` 為準；也共享提醒設定。
+- `syncEngine.ts`：`runSync`，把本機與雲端同一份檔案逐筆合併，較新的 `updatedAt` 為準；也共享提醒設定。雲端檔案的修改時間跟上次同步記下的一樣時，不下載，直接用本機資料比對。
 - `imageSync.ts`：附圖雙向同步。
 - `legacy.ts`：舊版試算表同步的資料搬遷，搬完不再使用。
 - `export.ts`：把資料整理成表格欄位（供 CSV 匯出）。

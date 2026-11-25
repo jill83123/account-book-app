@@ -29,10 +29,15 @@ export interface SyncOptions {
   dropSeed?: boolean
   /** this device's daily-reminder settings, shared through the file */
   reminder?: { deviceId: string; time: string; timeAt: number; on: boolean }
+  /**
+   * What the last sync left behind. When the cloud file still has this modified time, nothing there is new: the
+   * download is skipped, and the local data (which already holds everything that file had) is all that is compared.
+   */
+  last?: { time: string; share: ReminderShare; localChanged: boolean }
 }
 
 /** What the devices share about reminders. */
-interface ReminderShare {
+export interface ReminderShare {
   time?: string
   timeAt?: number
   devices?: Record<string, { on: boolean }>
@@ -50,6 +55,9 @@ export interface SyncResult {
   pulled: number
   pushed: boolean
   reminder?: ReminderResult
+  /** the cloud file's modified time and reminder share as this sync left them, for the next sync's `last` */
+  fileTime: string
+  share: ReminderShare
 }
 
 interface Row {
@@ -176,11 +184,27 @@ export async function runSync(opts: SyncOptions): Promise<SyncResult> {
   let pushed = false
   let reminder: ReminderResult | undefined
   let fileId = file?.id ?? ''
+  let fileTime = file?.modifiedTime ?? ''
+  let lastShare: ReminderShare = {}
+
+  // the cloud file is the one this device last synced with and nobody wrote to it since: there is nothing to download
+  const unchanged =
+    Boolean(opts.last) &&
+    Boolean(file) &&
+    !lost &&
+    !legacy &&
+    !opts.legacySheetId &&
+    !opts.dropSeed &&
+    file!.id === opts.fileId &&
+    file!.modifiedTime === opts.last!.time
 
   for (let attempt = 1; ; attempt++) {
-    const body = file ? await readJson<SyncFileBody>(token, file.id) : null
+    const skipRead = attempt === 1 && unchanged
+    const body = file && !skipRead ? await readJson<SyncFileBody>(token, file.id) : null
     const remote = body ? fromFile(body) : (legacy?.rows ?? [])
-    const share = body?.reminder ?? legacy?.reminder ?? {}
+    const share = skipRead ? opts.last!.share : (body?.reminder ?? legacy?.reminder ?? {})
+    lastShare = share
+    fileTime = file?.modifiedTime ?? ''
 
     // starter data, or a copy of a cloud that was cleared since: the cloud that is there now wins, or every starter item would appear twice
     if (attempt === 1 && (opts.dropSeed || lost) && remote.length) {
@@ -189,18 +213,22 @@ export async function runSync(opts: SyncOptions): Promise<SyncResult> {
       })
     }
 
-    const local = await localRows()
-    const localMap = new Map(local.map((r) => [`${r.t}:${r.id}`, r]))
-    const remoteMap = new Map(remote.map((r) => [`${r.t}:${r.id}`, r]))
-
     const toLocal: Row[] = []
     let localNewer = false
-    for (const r of remote) {
-      const mine = localMap.get(`${r.t}:${r.id}`)
-      if (!mine || mine.updatedAt < r.updatedAt) toLocal.push(r)
-      else if (mine.updatedAt > r.updatedAt) localNewer = true
+    let local: Row[] = []
+    if (skipRead) {
+      localNewer = opts.last!.localChanged
+    } else {
+      local = await localRows()
+      const localMap = new Map(local.map((r) => [`${r.t}:${r.id}`, r]))
+      const remoteMap = new Map(remote.map((r) => [`${r.t}:${r.id}`, r]))
+      for (const r of remote) {
+        const mine = localMap.get(`${r.t}:${r.id}`)
+        if (!mine || mine.updatedAt < r.updatedAt) toLocal.push(r)
+        else if (mine.updatedAt > r.updatedAt) localNewer = true
+      }
+      for (const r of local) if (!remoteMap.has(`${r.t}:${r.id}`)) localNewer = true
     }
-    for (const r of local) if (!remoteMap.has(`${r.t}:${r.id}`)) localNewer = true
 
     if (toLocal.length) {
       await db.transaction('rw', db.tables, async () => {
@@ -224,7 +252,11 @@ export async function runSync(opts: SyncOptions): Promise<SyncResult> {
       file = latest
       continue
     }
-    fileId = await writeSyncFile(token, file?.id ?? null, toFile(toLocal.length ? await localRows() : local, merged?.share ?? share))
+    const sent = merged?.share ?? share
+    const written = await writeSyncFile(token, file?.id ?? null, toFile(skipRead || toLocal.length ? await localRows() : local, sent))
+    fileId = written.id
+    fileTime = written.modifiedTime
+    lastShare = sent
     pushed = true
     break
   }
@@ -232,7 +264,7 @@ export async function runSync(opts: SyncOptions): Promise<SyncResult> {
   // photos go through Drive in the background; they can be many and must not hold up the sync itself
   void syncImages(token)
 
-  return { fileId, pulled, pushed, reminder }
+  return { fileId, pulled, pushed, reminder, fileTime, share: lastShare }
 }
 
 /** The reminder time is shared (the newest change wins); each device only ever writes its own on/off. */

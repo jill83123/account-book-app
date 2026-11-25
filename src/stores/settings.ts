@@ -25,6 +25,12 @@ export interface LocalSettings {
   /** the spreadsheet an older version synced to, until its data has been carried over */
   spreadsheetId: string
   lastSyncAt: number
+  /** the sync file's modified time as of this device's last sync; unchanged in the cloud means nothing to download */
+  syncFileTime: string
+  /** the reminder share (JSON) in the sync file as of the last sync */
+  syncShare: string
+  /** this device's last local change that the last sync is known to have covered */
+  syncedChange: number
   /** the day (YYYY-MM-DD) this device last made its automatic cloud backup */
   lastAutoBackup: string
   geminiKey: string
@@ -84,6 +90,9 @@ const defaults: LocalSettings = {
   syncFileId: '',
   spreadsheetId: '',
   lastSyncAt: 0,
+  syncFileTime: '',
+  syncShare: '',
+  syncedChange: 0,
   lastAutoBackup: '',
   geminiKey: '',
   geminiModel: DEFAULT_GEMINI_MODEL,

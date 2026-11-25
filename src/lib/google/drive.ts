@@ -51,18 +51,19 @@ export async function readJson<T>(token: string, id: string): Promise<T> {
   return (await res.json()) as T
 }
 
-/** Create or replace the sync file. */
-export async function writeSyncFile(token: string, existing: string | null, body: unknown): Promise<string> {
+/** Create or replace the sync file; gives back its id and the modified time the cloud now holds. */
+export async function writeSyncFile(token: string, existing: string | null, body: unknown): Promise<SyncFile> {
   const blob = new Blob([JSON.stringify(body)], { type: 'application/json' })
+  const fields = 'id,modifiedTime'
   if (existing) {
-    await driveCall(token, `${UPLOAD}/files/${existing}?uploadType=media&fields=id`, { method: 'PATCH', body: blob })
-    return existing
+    const res = await driveCall(token, `${UPLOAD}/files/${existing}?uploadType=media&fields=${fields}`, { method: 'PATCH', body: blob })
+    return (await res.json()) as SyncFile
   }
   const form = new FormData()
   form.append('metadata', new Blob([JSON.stringify({ name: SYNC_NAME, parents: [SPACE] })], { type: 'application/json' }))
   form.append('file', blob)
-  const res = await driveCall(token, `${UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', body: form })
-  return ((await res.json()) as { id: string }).id
+  const res = await driveCall(token, `${UPLOAD}/files?uploadType=multipart&fields=${fields}`, { method: 'POST', body: form })
+  return (await res.json()) as SyncFile
 }
 
 // ---- photos ------------------------------------------------------------------
