@@ -78,9 +78,19 @@ watch([tab, mode, flow, month, year, rangeFrom, rangeTo], () =>
     rangeTo: rangeTo.value,
   }),
 )
-// the scroll position comes back too; the page may still be filling in, so retry for a few frames
-onBeforeRouteLeave(() => {
-  remembered.scrollY = window.scrollY
+// what was opened and where the page was scrolled to come back only after looking at a record from here;
+// leaving for any other page starts them afresh. The page may still be filling in, so retry for a few frames
+onBeforeRouteLeave((dest) => {
+  const keep = dest.path.startsWith('/record/')
+  Object.assign(remembered, {
+    expandedId: keep ? expandedId.value : '',
+    subId: keep ? subId.value : '',
+    pickMonth: keep ? pickMonth.value : '',
+    allShown: keep ? allShown.value : '',
+    openItem: keep ? openItem.value : '',
+    trendShift: keep ? trendShift.value : 0,
+    scrollY: keep ? window.scrollY : 0,
+  })
 })
 onMounted(() => {
   const y = remembered.scrollY
@@ -203,16 +213,6 @@ const pickSlice = (id: string) => (pickedId.value = pickedId.value === id ? '' :
 
 // the trend of one category: its total in each month of the year being looked at; a custom range shows the months it covers
 const trendShift = ref(remembered.trendShift)
-watch([expandedId, subId, pickMonth, allShown, openItem, trendShift], () =>
-  Object.assign(remembered, {
-    expandedId: expandedId.value,
-    subId: subId.value,
-    pickMonth: pickMonth.value,
-    allShown: allShown.value,
-    openItem: openItem.value,
-    trendShift: trendShift.value,
-  }),
-)
 const trendMonths = computed(() => {
   if (mode.value !== 'range') {
     const y = String(Number(mode.value === 'year' ? year.value : month.value.slice(0, 4)) + trendShift.value)
