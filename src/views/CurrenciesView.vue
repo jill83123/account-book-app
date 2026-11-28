@@ -193,8 +193,9 @@ function frame() {
       box.bottom - r.height / 2,
       Math.max(box.top + r.height / 2, pointerY - grabY),
     )
-    const dy = Math.round(centre - (r.top + r.height / 2))
-    if (dy !== d.dy) drag.value = { code: d.code, dy }
+    // moved straight on the element: going through the reactive state would redraw every row on each frame
+    const card = cur.firstElementChild as HTMLElement | null
+    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
   }
   // near the top or bottom of the screen, the page follows
   if (pointerY < 90) window.scrollBy(0, -10)
@@ -210,6 +211,8 @@ async function endDrag() {
   window.removeEventListener('pointercancel', endDrag)
   if (!drag.value) return
   lastDrag = Date.now()
+  const carried = listEl.value?.querySelector<HTMLElement>(`[data-code="${drag.value.code}"]`)?.firstElementChild
+  if (carried instanceof HTMLElement) carried.style.transform = ''
   drag.value = null
   const changed = rows.value.some((c, i) => c.code !== chosen.value[i]?.code)
   if (changed) await saveCurrencyOrder(rows.value)
@@ -259,8 +262,8 @@ onBeforeUnmount(() => {
               :style="
                 drag?.code === c.code
                   ? {
-                      transform: `translateY(${drag.dy}px)`,
                       transition: 'scale 150ms ease, box-shadow 150ms ease',
+                      willChange: 'transform',
                     }
                   : undefined
               "

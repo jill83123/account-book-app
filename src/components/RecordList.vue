@@ -118,8 +118,9 @@ function frame() {
   if (cur) {
     const r = cur.getBoundingClientRect()
     const centre = Math.min(box.bottom - r.height / 2, Math.max(box.top + r.height / 2, pointerY - grabY))
-    const dy = Math.round(centre - (r.top + r.height / 2))
-    if (dy !== d.dy) drag.value = { id: d.id, dy }
+    // moved straight on the element: going through the reactive state would redraw every row on each frame
+    const card = cur.firstElementChild as HTMLElement | null
+    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
   }
   if (pointerY < 90) window.scrollBy(0, -10)
   else if (pointerY > window.innerHeight - 90) window.scrollBy(0, 10)
@@ -141,6 +142,8 @@ async function carryUp() {
     // held and let go without moving: nothing happens (picking has its own button)
     return
   }
+  const carried = listEl.value?.querySelector<HTMLElement>(`[data-id="${drag.value.id}"]`)?.firstElementChild
+  if (carried instanceof HTMLElement) carried.style.transform = ''
   drag.value = null
   // every row of the day gets its place, so the order stays as it was left
   const next = rows.value.map((r, i) => ({ ...r, pos: i }))
@@ -176,7 +179,7 @@ onBeforeUnmount(() => {
         <div
           class="transition-transform duration-150"
           :class="drag?.id === r.id ? '-mx-3 rounded-2xl bg-surface px-3 shadow-xl ring-2 ring-primary' : !flat && 'bg-surface'"
-          :style="drag?.id === r.id ? { transform: `translateY(${drag.dy}px) scale(1)`, transition: 'none' } : undefined"
+          :style="drag?.id === r.id ? { transition: 'none', willChange: 'transform' } : undefined"
         >
           <RecordCard :rec="r" :show-date="showDate" :short-date="shortDate" :show-ledger="showLedger" :selecting="ui.selecting && !noSelect" :checked="ui.selectedIds.includes(r.id)" :dense="dense" />
         </div>

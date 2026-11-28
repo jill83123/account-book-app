@@ -270,8 +270,9 @@ function frame() {
       box.bottom - r.height / 2,
       Math.max(box.top + r.height / 2, pointerY - grabY),
     )
-    const dy = Math.round(centre - (r.top + r.height / 2))
-    if (dy !== d.dy) drag.value = { id: d.id, dy }
+    // moved straight on the element: going through the reactive state would redraw every row on each frame
+    const card = cur.firstElementChild as HTMLElement | null
+    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0) scale(1.02)`
   }
   // near the top or bottom of the screen, the page follows
   if (pointerY < 90) window.scrollBy(0, -10)
@@ -287,6 +288,8 @@ async function endDrag() {
   window.removeEventListener('pointercancel', endDrag)
   if (!drag.value) return
   lastDrag = Date.now()
+  const carried = listEl.value?.querySelector<HTMLElement>(`[data-id="${drag.value.id}"]`)?.firstElementChild
+  if (carried instanceof HTMLElement) carried.style.transform = ''
   drag.value = null
   const next = rows.value.map((c, i) => ({ ...c, order: startOrders[i]! }))
   const changed = next.filter((c, i) => c.order !== rows.value[i]!.order)
@@ -344,11 +347,7 @@ onBeforeUnmount(() => {
           <div
             class="flex items-center gap-2 bg-surface p-3 transition-transform duration-150"
             :class="[c.hidden && 'opacity-55', drag?.id === c.id && 'rounded-2xl shadow-xl ring-2 ring-primary']"
-            :style="
-              drag?.id === c.id
-                ? { transform: `translateY(${drag.dy}px) scale(1.02)`, transition: 'none' }
-                : undefined
-            "
+            :style="drag?.id === c.id ? { transition: 'none', willChange: 'transform' } : undefined"
           >
             <button
               class="flex min-w-0 flex-1 items-center gap-3 text-left select-none"

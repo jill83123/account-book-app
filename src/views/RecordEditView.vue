@@ -638,9 +638,9 @@ function frame() {
     // moves sideways, and when spread over several rows it stays within them
     const cx = Math.min(box.right - r.width / 2, Math.max(box.left + r.width / 2, last.x - grab.x))
     const cy = r.top + r.height / 2
-    const dx = Math.round(cx - (r.left + r.width / 2))
-    const dy = Math.round(cy - (r.top + r.height / 2))
-    if (dx !== d.dx || dy !== d.dy) drag.value = { id: d.id, dx, dy }
+    // moved straight on the element: going through the reactive state would redraw the whole form on each frame
+    const card = tile.firstElementChild as HTMLElement | null
+    if (card) card.style.transform = `translate3d(${cx - (r.left + r.width / 2)}px, ${cy - (r.top + r.height / 2)}px, 0) scale(1.12)`
   }
   if (last.x < box.left + 28) el.scrollLeft -= 8
   else if (last.x > box.right - 28) el.scrollLeft += 8
@@ -649,6 +649,10 @@ function frame() {
 
 function drop() {
   cancelAnimationFrame(raf)
+  if (drag.value) {
+    const carried = strip.value?.querySelector<HTMLElement>(`[data-id="${drag.value.id}"]`)?.firstElementChild
+    if (carried instanceof HTMLElement) carried.style.transform = ''
+  }
   drag.value = null
   window.removeEventListener('pointermove', carry)
   window.removeEventListener('pointerup', drop)
@@ -960,8 +964,9 @@ function partFrame() {
   if (cur) {
     const r = cur.getBoundingClientRect()
     const centre = Math.min(box.bottom - r.height / 2, Math.max(box.top + r.height / 2, partPointerY - partGrabY))
-    const dy = Math.round(centre - (r.top + r.height / 2))
-    if (dy !== d.dy) partDrag.value = { id: d.id, dy }
+    // moved straight on the element: going through the reactive state would redraw the whole form on each frame
+    const card = cur.firstElementChild as HTMLElement | null
+    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
   }
   // near the top or bottom of the screen, the page follows
   if (partPointerY < 90) window.scrollBy(0, -10)
@@ -974,6 +979,10 @@ function endPartDrag() {
   window.removeEventListener('pointermove', movePart)
   window.removeEventListener('pointerup', endPartDrag)
   window.removeEventListener('pointercancel', endPartDrag)
+  if (partDrag.value) {
+    const carried = detailListEl.value?.querySelector<HTMLElement>(`[data-id="${partDrag.value.id}"]`)?.firstElementChild
+    if (carried instanceof HTMLElement) carried.style.transform = ''
+  }
   partDrag.value = null
 }
 onBeforeUnmount(() => endPartDrag())
@@ -1290,14 +1299,7 @@ function cancel() {
             <span
               class="flex w-[68px] flex-col items-center gap-2 transition-transform duration-150"
               :class="drag?.id === l.id && 'drop-shadow-lg'"
-              :style="
-                drag?.id === l.id
-                  ? {
-                      transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.12)`,
-                      transition: 'none',
-                    }
-                  : undefined
-              "
+              :style="drag?.id === l.id ? { transition: 'none', willChange: 'transform' } : undefined"
             >
               <CatIcon
                 v-if="lineCat(l)"
@@ -1585,7 +1587,7 @@ function cancel() {
             <div
               class="flex items-center gap-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-4 transition-transform duration-150 select-none"
               :class="partDrag?.id === d.id ? 'bg-surface shadow-xl ring-2 ring-primary' : ''"
-              :style="partDrag?.id === d.id ? { transform: `translateY(${partDrag.dy}px)`, transition: 'none' } : undefined"
+              :style="partDrag?.id === d.id ? { transition: 'none', willChange: 'transform' } : undefined"
             >
               <button class="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 text-left" @click="editDetail(d)">
                 <span class="min-w-0 flex-1 truncate" :class="!d.name.trim() && 'text-muted'">{{ d.name.trim() || '未命名' }}</span>

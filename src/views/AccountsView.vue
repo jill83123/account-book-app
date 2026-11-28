@@ -147,8 +147,9 @@ function frame() {
       carried.value = next
     }
     // offsetTop ignores the transform, so this is where the row sits in the layout
-    const dy = Math.round(py - grabRel - el.offsetTop)
-    if (dy !== c.dy) carry.value = { ...c, dy }
+    // moved straight on the element: going through the reactive state would redraw every row on each frame
+    const card = el.firstElementChild as HTMLElement | null
+    if (card) card.style.transform = `translate3d(0, ${py - grabRel - el.offsetTop}px, 0)`
   }
   raf = requestAnimationFrame(frame)
 }
@@ -164,6 +165,8 @@ async function carryUp() {
   window.setTimeout(() => (suppressClick = false), 0)
   if (!c) return
   const g = groups.value.find((x) => x.title === c.group)
+  const carriedEl = document.querySelector<HTMLElement>(`[data-acc="${c.id}"]`)?.firstElementChild
+  if (carriedEl instanceof HTMLElement) carriedEl.style.transform = ''
   carry.value = null
   if (!g) return
   // the group keeps the order numbers it had; the accounts take them in their new sequence
@@ -249,7 +252,7 @@ onBeforeUnmount(() => {
           <button
             class="relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors select-none [-webkit-touch-callout:none]"
             :class="carry?.id === a.id && 'rounded-2xl bg-surface shadow-xl ring-2 ring-primary'"
-            :style="carry?.id === a.id ? { transform: `translateY(${carry?.dy ?? 0}px)` } : undefined"
+            :style="carry?.id === a.id ? { willChange: 'transform' } : undefined"
             @pointerdown="holdStart($event, a, g)"
             @pointermove="holdMove"
             @pointerup="holdEnd"

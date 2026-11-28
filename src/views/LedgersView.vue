@@ -177,8 +177,9 @@ function frame() {
   if (cur) {
     const r = cur.getBoundingClientRect()
     const centre = Math.min(box.bottom - r.height / 2, Math.max(box.top + r.height / 2, pointerY - grabY))
-    const dy = Math.round(centre - (r.top + r.height / 2))
-    if (dy !== d.dy) drag.value = { id: d.id, dy }
+    // moved straight on the element: going through the reactive state would redraw every row on each frame
+    const card = cur.firstElementChild as HTMLElement | null
+    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
   }
   // near the top or bottom of the screen, the page follows
   if (pointerY < 90) window.scrollBy(0, -10)
@@ -194,6 +195,8 @@ async function endDrag() {
   window.removeEventListener('pointercancel', endDrag)
   if (!drag.value) return
   lastDrag = Date.now()
+  const carried = listEl.value?.querySelector<HTMLElement>(`[data-id="${drag.value.id}"]`)?.firstElementChild
+  if (carried instanceof HTMLElement) carried.style.transform = ''
   drag.value = null
   // the ledgers take their numbers in the new sequence; only the ones that moved are saved
   const changed = rows.value.flatMap((l, i) => (l.order !== i ? [{ ...l, order: i }] : []))
@@ -229,7 +232,7 @@ onBeforeUnmount(() => {
           <button
             class="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform duration-150 select-none"
             :class="drag?.id === l.id ? 'rounded-2xl bg-surface shadow-xl ring-2 ring-primary' : ''"
-            :style="drag?.id === l.id ? { transform: `translateY(${drag.dy}px)`, transition: 'none' } : undefined"
+            :style="drag?.id === l.id ? { transition: 'none', willChange: 'transform' } : undefined"
             @pointerdown="press($event, l.id)"
             @contextmenu.prevent
             @click="openRow(l)"
