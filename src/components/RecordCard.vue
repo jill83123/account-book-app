@@ -112,9 +112,9 @@ const tone = computed(() =>
         <template v-for="(p, i) in restPieces" :key="i">
           <span v-if="p.kind === 'parts'" class="min-w-0 truncate text-ink/70">{{ p.text }}</span>
           <!-- the merchant and the people come after a thin vertical bar, unless they open the line -->
-          <span v-else-if="p.kind === 'merchant' || p.kind === 'who'" class="inline-flex shrink-0 items-center gap-1.5">
+          <span v-else-if="p.kind === 'merchant' || p.kind === 'who'" class="inline-flex min-w-0 items-center gap-1.5">
             <span v-if="i > 0" class="h-3 w-px shrink-0 bg-muted/40" />
-            <span class="max-w-28 truncate">{{ p.text }}</span>
+            <span class="min-w-0 truncate">{{ p.text }}</span>
           </span>
           <span v-else-if="p.kind === 'note'" class="inline-flex min-w-0 items-center gap-1.5">
             <span v-if="i > 0 || (catPiece && !showDate)" class="h-3 w-px shrink-0 bg-muted/40" />
