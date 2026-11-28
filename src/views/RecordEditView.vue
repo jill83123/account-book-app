@@ -1207,7 +1207,8 @@ async function submit() {
     }
     if (accountId.value) s.lastAccountId = accountId.value
     leaving = true
-    void router.replace('/')
+    if (window.history.state?.back) router.back()
+    else void router.replace('/')
   } finally {
     saving.value = false
   }
