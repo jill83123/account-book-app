@@ -25,6 +25,21 @@ const kind = ref<CategoryKind>('expense')
 /** '' while looking at the top level, otherwise the category whose sub-categories are listed */
 const level = ref('')
 watch(kind, () => (level.value = ''))
+/** going into a category starts at its top; coming back to the list lands where it was left */
+let topScroll = 0
+watch(level, async (now, was) => {
+  if (was === '' && now) topScroll = window.scrollY
+  const y = now ? 0 : topScroll
+  await nextTick()
+  // while the list swaps, old and new rows are both on the page for a moment and the browser shifts the scroll
+  // once the old ones go, so put it back for a few frames until the layout has settled
+  let frames = 0
+  const go = () => {
+    window.scrollTo(0, y)
+    if (++frames < 15) requestAnimationFrame(go)
+  }
+  go()
+})
 const parent = computed(() => data.catMap.get(level.value))
 
 const list = computed(() => data.childrenOf(level.value || null, kind.value, true))
