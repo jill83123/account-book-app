@@ -112,9 +112,12 @@ const details = computed(() => {
 // the photos attached to it
 const photos = ref<Photo[]>([])
 const big = ref('')
+/** tap the title to read it in full */
+const titleOpen = ref(false)
 watch(
   () => rec.value?.id,
   async (id) => {
+    titleOpen.value = false
     releasePhotos(photos.value)
     photos.value = id ? await loadPhotos(id) : []
   },
@@ -178,7 +181,13 @@ async function destroy() {
           <!-- the category above the title; when the title is the category itself, only the group it belongs to -->
           <p v-if="catAbove === true" class="mb-0.5 flex min-w-0 items-center text-xs text-ink/70"><CatPath :id="rec.lines[0]!.categoryId" /></p>
           <p v-else-if="catAbove" class="mb-0.5 truncate text-xs text-ink/70">{{ catAbove }}</p>
-          <p class="truncate text-lg leading-tight font-bold">{{ title }}</p>
+          <p
+            class="cursor-pointer text-lg leading-tight font-bold"
+            :class="titleOpen ? 'break-words' : 'truncate'"
+            @click="titleOpen = !titleOpen"
+          >
+            {{ title }}
+          </p>
         </div>
         <p class="text-2xl font-bold" :class="tone"><MoneyText :n="myTotal(rec)" /></p>
       </div>
