@@ -48,11 +48,12 @@ const titleIsCat = computed(() => !first.value?.name && !parts.value)
  * of the item are plain text, the merchant and the people follow a thin bar.
  */
 type Piece = { kind: 'text' | 'cat' | 'parts' | 'merchant' | 'who' | 'note'; text: string }
-/** the record note on one line; it only shows when the row has room left */
+/** the record note on one line; it only shows while at most one of parts, merchant and people is on the line, so a small screen is not crowded */
 const noteText = computed(() => (props.rec.adjust ? '' : (props.rec.note ?? '').replace(/\s+/g, ' ').trim()))
 const pieces = computed<Piece[]>(() => {
   const out = basePieces()
-  if (noteText.value) out.push({ kind: 'note', text: noteText.value })
+  const crowded = out.filter((p) => p.kind === 'parts' || p.kind === 'merchant' || p.kind === 'who').length >= 2
+  if (noteText.value && !crowded) out.push({ kind: 'note', text: noteText.value })
   return out
 })
 function basePieces(): Piece[] {
@@ -69,10 +70,12 @@ function basePieces(): Piece[] {
   // the category tag is on every row, except when the category itself is the title
   if (!titleIsCat.value && cat.value) out.push({ kind: 'cat', text: cat.value.name })
   // the parts are the title of an unnamed item, so they only go below a named one
-  if (first.value?.name && parts.value) out.push({ kind: 'parts', text: parts.value })
-  if (merchant.value) out.push({ kind: 'merchant', text: merchant.value })
-  if (r.companions?.length) out.push({ kind: 'who', text: r.companions.map(data.memberName).join('、') })
-  return out
+  // the line is short on a phone: at most two of parts, merchant and people, the people being the first to go
+  const extra: Piece[] = []
+  if (first.value?.name && parts.value) extra.push({ kind: 'parts', text: parts.value })
+  if (merchant.value) extra.push({ kind: 'merchant', text: merchant.value })
+  if (r.companions?.length) extra.push({ kind: 'who', text: r.companions.map(data.memberName).join('、') })
+  return out.concat(extra.slice(0, 2))
 }
 
 // the category tag always leads the line; everything else follows it
@@ -112,7 +115,7 @@ const tone = computed(() =>
         <template v-for="(p, i) in restPieces" :key="i">
           <span v-if="p.kind === 'parts'" class="min-w-0 truncate text-ink/70">{{ p.text }}</span>
           <!-- the merchant and the people come after a thin vertical bar, unless they open the line -->
-          <span v-else-if="p.kind === 'merchant' || p.kind === 'who'" class="inline-flex min-w-0 items-center gap-1.5">
+          <span v-else-if="p.kind === 'merchant' || p.kind === 'who'" class="inline-flex max-w-[55%] shrink-0 items-center gap-1.5">
             <span v-if="i > 0" class="h-3 w-px shrink-0 bg-muted/40" />
             <span class="min-w-0 truncate">{{ p.text }}</span>
           </span>
