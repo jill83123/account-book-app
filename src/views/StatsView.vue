@@ -11,13 +11,20 @@ const remembered = {
   year: '',
   rangeFrom: '',
   rangeTo: '',
+  expandedId: '',
+  subId: '',
+  pickMonth: '',
+  allShown: '',
+  openItem: '',
+  trendShift: 0,
+  scrollY: 0,
 }
 </script>
 
 <script setup lang="ts">
 import MoneyText from '@/components/MoneyText.vue'
-import { computed, nextTick, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { byCategory, toEntries, type CatTotal, type Entry } from '@/lib/calc'
 import { addYm, daysBetween, today, ym } from '@/lib/date'
 import { fmt } from '@/lib/money'
@@ -71,11 +78,25 @@ watch([tab, mode, flow, month, year, rangeFrom, rangeTo], () =>
     rangeTo: rangeTo.value,
   }),
 )
-const expandedId = ref('')
+// the scroll position comes back too; the page may still be filling in, so retry for a few frames
+onBeforeRouteLeave(() => {
+  remembered.scrollY = window.scrollY
+})
+onMounted(() => {
+  const y = remembered.scrollY
+  if (!y) return
+  let tries = 0
+  const go = () => {
+    window.scrollTo(0, y)
+    if (Math.abs(window.scrollY - y) > 1 && ++tries < 30) requestAnimationFrame(go)
+  }
+  void nextTick(go)
+})
+const expandedId = ref(remembered.expandedId)
 /** the category whose record list is open in full; the others show the first few */
-const allShown = ref('')
+const allShown = ref(remembered.allShown)
 /** the item (in the 內容 list) whose records are open */
-const openItem = ref('')
+const openItem = ref(remembered.openItem)
 const ledgerSheet = ref(false)
 const modeLabel = computed(() => modeItems.find((m) => m.value === mode.value)?.label ?? '')
 const sortBy = ref<'amount' | 'count'>('amount')
@@ -110,8 +131,8 @@ const subsOf = (id: string): CatTotal[] =>
   )
 
 /** which part of the opened category is looked at: one sub-category, one month of the chart */
-const subId = ref('')
-const pickMonth = ref('')
+const subId = ref(remembered.subId)
+const pickMonth = ref(remembered.pickMonth)
 /** what the opened category is read from: the month picked in its chart, else the whole period */
 const baseEntries = computed(() => (pickMonth.value ? allEntries.value.filter((e) => e.type === flow.value && e.ym === pickMonth.value) : shown.value))
 /** the label of that part: which month, or the period */
@@ -181,7 +202,17 @@ const slices = computed(() => tops.value.map((t) => ({ id: t.id, value: t.total,
 const pickSlice = (id: string) => (pickedId.value = pickedId.value === id ? '' : id)
 
 // the trend of one category: its total in each month of the year being looked at; a custom range shows the months it covers
-const trendShift = ref(0)
+const trendShift = ref(remembered.trendShift)
+watch([expandedId, subId, pickMonth, allShown, openItem, trendShift], () =>
+  Object.assign(remembered, {
+    expandedId: expandedId.value,
+    subId: subId.value,
+    pickMonth: pickMonth.value,
+    allShown: allShown.value,
+    openItem: openItem.value,
+    trendShift: trendShift.value,
+  }),
+)
 const trendMonths = computed(() => {
   if (mode.value !== 'range') {
     const y = String(Number(mode.value === 'year' ? year.value : month.value.slice(0, 4)) + trendShift.value)
