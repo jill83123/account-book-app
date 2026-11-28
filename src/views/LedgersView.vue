@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defaultBudget } from '@/lib/budget'
 import { today, ym } from '@/lib/date'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { currencyOf } from '@/lib/calc'
 import { Plus, X } from '@/lib/uiIcons'
 import { remove, save, saveMany } from '@/db'
@@ -151,7 +151,7 @@ function onMove(e: PointerEvent) {
 }
 
 /** every frame: swap rows when the finger crosses one, and keep the carried row under the finger */
-function frame() {
+async function frame() {
   const el = listEl.value
   const d = drag.value
   if (!el || !d) return
@@ -169,17 +169,24 @@ function frame() {
     }
   })
   const from = rows.value.findIndex((l) => l.id === d.id)
-  if (from >= 0 && target !== from) {
+  const here = items[from]
+  // the finger has to go a little past the middle of the neighbour, so a shaky touch does not flip rows back and forth
+  if (from >= 0 && target !== from && here && best + 10 < Math.abs(py - (here.offsetTop + here.offsetHeight / 2))) {
     const [moved] = rows.value.splice(from, 1)
     rows.value.splice(target, 0, moved!)
   }
+  // a swap is drawn by the update that follows it: wait for that before reading where the row now sits,
+  // or the carried row is placed by the old order for one frame and jumps
+  await nextTick()
   const cur = items.find((t) => t.dataset.id === d.id)
   if (cur) {
     const r = cur.getBoundingClientRect()
     const centre = Math.min(box.bottom - r.height / 2, Math.max(box.top + r.height / 2, pointerY - grabY))
     // moved straight on the element: going through the reactive state would redraw every row on each frame
     const card = cur.firstElementChild as HTMLElement | null
-    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
+    // placed from where the row sits in the layout, not from where it is drawn: the row slides to its new place
+    // when swapped, and following that slide made the carried row jump
+    if (card) card.style.transform = `translate3d(0, ${centre - (box.top + cur.offsetTop + cur.offsetHeight / 2)}px, 0)`
   }
   // near the top or bottom of the screen, the page follows
   if (pointerY < 90) window.scrollBy(0, -10)
@@ -228,7 +235,7 @@ onBeforeUnmount(() => {
     <div ref="listEl" class="card relative p-0">
       <!-- rows only slide aside while one is being carried -->
       <TransitionGroup tag="ul" :name="drag ? 'rows' : 'still'" class="divide-y divide-line">
-        <li v-for="l in rows" :key="l.id" data-row :data-id="l.id" class="relative" :class="drag?.id === l.id && 'z-10'">
+        <li v-for="l in rows" :key="l.id" data-row :data-id="l.id" class="relative" :class="drag?.id === l.id && 'z-10 transition-none!'">
           <button
             class="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform duration-150 select-none"
             :class="drag?.id === l.id ? 'rounded-2xl bg-surface shadow-xl ring-2 ring-primary' : ''"

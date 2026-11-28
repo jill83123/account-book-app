@@ -604,7 +604,7 @@ function carry(e: PointerEvent) {
  * tile has to be drawn from where it sits so that it stays under the finger. Reading the tile's real position
  * each frame keeps this right while the other tiles are still sliding aside.
  */
-function frame() {
+async function frame() {
   const el = strip.value
   const d = drag.value
   if (!el || !d) return
@@ -626,21 +626,31 @@ function frame() {
     }
   })
   const from = lines.value.findIndex((l) => l.id === d.id)
-  if (from >= 0 && target !== from) {
+  const here = tiles[from]
+  // the finger has to go a little past the middle of the neighbour, so a shaky touch does not flip tiles back and forth
+  if (
+    from >= 0 &&
+    target !== from &&
+    here &&
+    best + 10 < Math.hypot(px - (here.offsetLeft + here.offsetWidth / 2), py - (here.offsetTop + here.offsetHeight / 2))
+  ) {
     const [moved] = lines.value.splice(from, 1)
     lines.value.splice(target, 0, moved!)
     active.value = target
   }
+  // a swap is drawn by the update that follows it: wait for that before reading where the row now sits,
+  // or the carried row is placed by the old order for one frame and jumps
+  await nextTick()
   const tile = tiles.find((t) => t.dataset.id === d.id)
   if (tile) {
     const r = tile.getBoundingClientRect()
-    // the row clips whatever sticks out of it, so the carried tile stays inside it: in the single row it only
-    // moves sideways, and when spread over several rows it stays within them
+    // the row clips whatever sticks out of it, so the carried tile stays inside it and only moves sideways
     const cx = Math.min(box.right - r.width / 2, Math.max(box.left + r.width / 2, last.x - grab.x))
-    const cy = r.top + r.height / 2
     // moved straight on the element: going through the reactive state would redraw the whole form on each frame
     const card = tile.firstElementChild as HTMLElement | null
-    if (card) card.style.transform = `translate3d(${cx - (r.left + r.width / 2)}px, ${cy - (r.top + r.height / 2)}px, 0) scale(1.12)`
+    // placed from where the row sits in the layout, not from where it is drawn: the row slides to its new place
+    // when swapped, and following that slide made the carried row jump
+    if (card) card.style.transform = `translate3d(${cx - (box.left + tile.offsetLeft + tile.offsetWidth / 2 - el.scrollLeft)}px, 0, 0) scale(1.12)`
   }
   if (last.x < box.left + 28) el.scrollLeft -= 8
   else if (last.x > box.right - 28) el.scrollLeft += 8
@@ -937,7 +947,7 @@ function movePart(e: PointerEvent) {
   partPointerY = e.clientY
 }
 /** every frame: swap parts when the finger crosses one, and keep the carried part under the finger */
-function partFrame() {
+async function partFrame() {
   const el = detailListEl.value
   const d = partDrag.value
   if (!el || !d) return
@@ -956,17 +966,24 @@ function partFrame() {
   })
   const list = line.value.details
   const from = list.findIndex((x) => x.id === d.id)
-  if (from >= 0 && target !== from) {
+  const here = items[from]
+  // the finger has to go a little past the middle of the neighbour, so a shaky touch does not flip parts back and forth
+  if (from >= 0 && target !== from && here && best + 10 < Math.abs(py - (here.offsetTop + here.offsetHeight / 2))) {
     const [moved] = list.splice(from, 1)
     list.splice(target, 0, moved!)
   }
+  // a swap is drawn by the update that follows it: wait for that before reading where the row now sits,
+  // or the carried row is placed by the old order for one frame and jumps
+  await nextTick()
   const cur = items.find((t) => t.dataset.id === d.id)
   if (cur) {
     const r = cur.getBoundingClientRect()
     const centre = Math.min(box.bottom - r.height / 2, Math.max(box.top + r.height / 2, partPointerY - partGrabY))
     // moved straight on the element: going through the reactive state would redraw the whole form on each frame
     const card = cur.firstElementChild as HTMLElement | null
-    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
+    // placed from where the row sits in the layout, not from where it is drawn: the row slides to its new place
+    // when swapped, and following that slide made the carried row jump
+    if (card) card.style.transform = `translate3d(0, ${centre - (box.top + cur.offsetTop + cur.offsetHeight / 2)}px, 0)`
   }
   // near the top or bottom of the screen, the page follows
   if (partPointerY < 90) window.scrollBy(0, -10)
@@ -1286,7 +1303,7 @@ function cancel() {
             data-tab
             :data-id="l.id"
             class="relative shrink-0 select-none [-webkit-touch-callout:none]"
-            :class="drag?.id === l.id && 'z-30'"
+            :class="drag?.id === l.id && 'z-30 transition-none!'"
             :data-active="i === active"
             :aria-label="`品項 ${i + 1}`"
             @click="tapLine(i)"
@@ -1581,7 +1598,7 @@ function cancel() {
             data-part
             :data-id="d.id"
             class="relative"
-            :class="partDrag?.id === d.id && 'z-10'"
+            :class="partDrag?.id === d.id && 'z-10 transition-none!'"
           >
             <!-- tap the row to edit it; the bar on the right is dragged to reorder -->
             <div

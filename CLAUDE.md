@@ -243,7 +243,7 @@
 
 - `fade`：遮罩與置中視窗淡入淡出，0.15 秒。
 - `sheet`：抽屜與 toast 由下滑入，0.22 秒。
-- `rows`：拖曳排序時列的換位滑動，0.2 秒；`still` 是不拖曳時用的無動畫版本。
+- `rows`：拖曳排序時列的換位滑動，0.16 秒；`still` 是不拖曳時用的無動畫版本。
 - `tabs`：記錄編輯頁品項分頁的加入、移除與換位。
 - 按下效果內建在 `btn`、`icon-btn`、`circle-btn`、`chip`、`field` 的 `active:scale-*`；轉圈用 `animate-spin`。
 - `TimePickerSheet.vue` 內有自己的 `fade-y` 遮罩。

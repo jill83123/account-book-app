@@ -208,7 +208,7 @@ button:disabled {
 
 /* rows in the category list slide when one is dragged to a new place */
 .rows-move {
-  transition: transform 0.2s ease;
+  transition: transform 0.16s ease-out;
 }
 
 /* the +/- buttons and typing are enough; hide the browser's own number arrows */

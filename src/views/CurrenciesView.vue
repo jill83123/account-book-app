@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { remove, save } from '@/db'
 import { baseCurrency } from '@/lib/currency'
 import {
@@ -164,7 +164,7 @@ function onMove(e: PointerEvent) {
 }
 
 /** every frame: swap rows when the finger crosses one, and keep the carried row under the finger */
-function frame() {
+async function frame() {
   const el = listEl.value
   const d = drag.value
   if (!el || !d) return
@@ -182,10 +182,15 @@ function frame() {
     }
   })
   const from = rows.value.findIndex((c) => c.code === d.code)
-  if (from >= 0 && target !== from) {
+  const here = items[from]
+  // the finger has to go a little past the middle of the neighbour, so a shaky touch does not flip rows back and forth
+  if (from >= 0 && target !== from && here && best + 10 < Math.abs(py - (here.offsetTop + here.offsetHeight / 2))) {
     const [moved] = rows.value.splice(from, 1)
     rows.value.splice(target, 0, moved!)
   }
+  // a swap is drawn by the update that follows it: wait for that before reading where the row now sits,
+  // or the carried row is placed by the old order for one frame and jumps
+  await nextTick()
   const cur = items.find((t) => t.dataset.code === d.code)
   if (cur) {
     const r = cur.getBoundingClientRect()
@@ -195,7 +200,9 @@ function frame() {
     )
     // moved straight on the element: going through the reactive state would redraw every row on each frame
     const card = cur.firstElementChild as HTMLElement | null
-    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
+    // placed from where the row sits in the layout, not from where it is drawn: the row slides to its new place
+    // when swapped, and following that slide made the carried row jump
+    if (card) card.style.transform = `translate3d(0, ${centre - (box.top + cur.offsetTop + cur.offsetHeight / 2)}px, 0)`
   }
   // near the top or bottom of the screen, the page follows
   if (pointerY < 90) window.scrollBy(0, -10)
@@ -250,7 +257,7 @@ onBeforeUnmount(() => {
             data-row
             :data-code="c.code"
             class="relative"
-            :class="drag?.code === c.code && 'z-10'"
+            :class="drag?.code === c.code && 'z-10 transition-none!'"
           >
             <div
               class="flex items-center gap-2 py-3 pr-[7px] pl-4 transition-[transform,scale,box-shadow] duration-150 select-none"

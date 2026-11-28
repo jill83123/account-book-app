@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { saveMany } from '@/db'
 import type { Rec } from '@/db/types'
 import { useUi } from '@/stores/ui'
@@ -91,7 +91,7 @@ function beginDrag(id: string) {
 }
 
 /** every frame: swap rows when the finger crosses one, and keep the carried row under the finger */
-function frame() {
+async function frame() {
   const el = listEl.value
   const d = drag.value
   if (!el || !d) return
@@ -108,19 +108,26 @@ function frame() {
     }
   })
   const fromIdx = rows.value.findIndex((c) => c.id === d.id)
-  if (fromIdx >= 0 && target !== fromIdx) {
+  const here = items[fromIdx]
+  // the finger has to go a little past the middle of the neighbour, so a shaky touch does not flip rows back and forth
+  if (fromIdx >= 0 && target !== fromIdx && here && best + 10 < Math.abs(py - (here.offsetTop + here.offsetHeight / 2))) {
     const next = [...rows.value]
     const [moved] = next.splice(fromIdx, 1)
     next.splice(target, 0, moved!)
     rows.value = next
   }
+  // a swap is drawn by the update that follows it: wait for that before reading where the row now sits,
+  // or the carried row is placed by the old order for one frame and jumps
+  await nextTick()
   const cur = items.find((t) => t.dataset.id === d.id)
   if (cur) {
     const r = cur.getBoundingClientRect()
     const centre = Math.min(box.bottom - r.height / 2, Math.max(box.top + r.height / 2, pointerY - grabY))
     // moved straight on the element: going through the reactive state would redraw every row on each frame
     const card = cur.firstElementChild as HTMLElement | null
-    if (card) card.style.transform = `translate3d(0, ${centre - (r.top + r.height / 2)}px, 0)`
+    // placed from where the row sits in the layout, not from where it is drawn: the row slides to its new place
+    // when swapped, and following that slide made the carried row jump
+    if (card) card.style.transform = `translate3d(0, ${centre - (box.top + cur.offsetTop + cur.offsetHeight / 2)}px, 0)`
   }
   if (pointerY < 90) window.scrollBy(0, -10)
   else if (pointerY > window.innerHeight - 90) window.scrollBy(0, 10)
@@ -167,7 +174,7 @@ onBeforeUnmount(() => {
         data-row
         :data-id="r.id"
         class="relative block w-full text-left select-none [-webkit-touch-callout:none]"
-        :class="drag?.id === r.id && 'z-10'"
+        :class="drag?.id === r.id && 'z-10 transition-none!'"
         @pointerdown="down($event, r.id)"
         @pointermove="move"
         @pointerup="cancel"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import MoneyText from '@/components/MoneyText.vue'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Archive, ArrowLeftRight, ChevronRight, Plus } from '@/lib/uiIcons'
 import type { Account } from '@/db/types'
@@ -121,7 +121,7 @@ function carryMove(e: PointerEvent) {
 }
 
 /** every frame: swap rows when the finger crosses one, and keep the carried row under the finger */
-function frame() {
+async function frame() {
   const c = carry.value
   if (!c) return
   const container = document.querySelector<HTMLElement>(`[data-group="${c.group}"]`)
@@ -140,13 +140,18 @@ function frame() {
       }
     })
     const from = carried.value.findIndex((x) => x.id === c.id)
-    if (from >= 0 && target !== from) {
+    const here = rows[from]
+    // the finger has to go a little past the middle of the neighbour, so a shaky touch does not flip rows back and forth
+    if (from >= 0 && target !== from && here && best + 10 < Math.abs(py - (here.offsetTop + here.offsetHeight / 2))) {
       const next = [...carried.value]
       const [moved] = next.splice(from, 1)
       next.splice(target, 0, moved!)
       carried.value = next
     }
     // offsetTop ignores the transform, so this is where the row sits in the layout
+    // a swap is drawn by the update that follows it: wait for that before reading where the row now sits,
+    // or the carried row is placed by the old order for one frame and jumps
+    await nextTick()
     // moved straight on the element: going through the reactive state would redraw every row on each frame
     const card = el.firstElementChild as HTMLElement | null
     if (card) card.style.transform = `translate3d(0, ${py - grabRel - el.offsetTop}px, 0)`
@@ -247,7 +252,7 @@ onBeforeUnmount(() => {
           :key="a.id"
           :data-acc="a.id"
           class="relative"
-          :class="carry?.id === a.id && 'z-10'"
+          :class="carry?.id === a.id && 'z-10 transition-none!'"
         >
           <button
             class="relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors select-none [-webkit-touch-callout:none]"
