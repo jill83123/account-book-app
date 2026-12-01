@@ -100,7 +100,7 @@ const tone = computed(() =>
     <!-- several items: one icon for "many kinds", not the first item's -->
     <CatIcon v-else-if="mixed" icon="multi" :color="P.blue" />
     <CatIcon v-else :icon="cat?.icon" :color="cat?.color" />
-    <div class="min-w-0 flex-1">
+    <div class="flex min-w-0 flex-1 flex-col justify-center">
       <div class="flex items-center gap-1.5">
         <span class="truncate font-semibold">{{ title }}</span>
         <span v-if="multi" class="shrink-0 rounded-full bg-primary-soft px-1.5 text-[11px] font-semibold text-primary-strong">
@@ -108,7 +108,10 @@ const tone = computed(() =>
         </span>
         <Repeat v-if="rec.recurringId" :size="13" class="shrink-0 text-muted" />
       </div>
-      <div class="mt-0.5 flex h-[18px] items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap text-muted">
+      <div
+        v-if="catPiece || showDate || restPieces.length"
+        class="mt-0.5 flex h-[18px] items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap text-muted"
+      >
         <span v-if="catPiece" class="shrink-0 rounded bg-ink/[0.06] px-1.5 py-px">{{ catPiece.text }}</span>
         <span v-if="showDate" class="shrink-0">{{ shortDate ? rec.date.slice(5) : rec.date }}</span>
         <span v-if="showDate && restPieces.length" class="h-3 w-px shrink-0 bg-muted/40" />
