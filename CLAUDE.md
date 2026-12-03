@@ -223,7 +223,7 @@
 
 字型與字級：
 
-- 字型 `--font-sans`：全站宙黑體 N 版（`ZevHeiTC-N Web`，檔案在 `public/fonts/zevheitc/`，約 150 個切片，由 `index.html` 的 `<link>` 載入，不在 PWA 預載，改走 `app-fonts` 快取）；數字 0–9 與 `$` 只用 Inter（`Digits`，因宙黑體網頁版沒有等寬數字，金額要對齊）；字重預設 400、字寬 100%，`main.css` 用 `font-variation-settings: 'IDSP' 0` 控制漢字額外字距（0 = 不加，20 = 2%）；全站字距 `letter-spacing: 0.02em`，讓英文不擠。
+- 字型 `--font-sans`：英文與數字用 Inter、中文用昭源黑體（Chiron Hei HK），日文與韓文缺的字用 Noto Sans JP、Noto Sans KR 補（不預載，用到才下載並快取），都是 fontsource 的可變字型，由 `main.css` 匯入；符號（不含 `$` 與 `&`）用 `Slash` 這個 `@font-face` 改從昭源黑體取，跟中文比較搭；不額外加字距，數字靠 `tabular-nums` 對齊。
 - 字級只用 Tailwind 預設：`text-xs`（最多）、`text-sm`、`text-base`、`text-lg`（視窗標題）、`text-xl`（頁首標題）、`text-2xl`、`text-3xl`；不寫像素值。
 - 粗細：`font-medium`、`font-semibold`、`font-bold`。
 

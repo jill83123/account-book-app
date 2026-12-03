@@ -37,11 +37,11 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,ico,woff2}', 'banks/*.jpg'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        // the Chinese font is split into ~150 pieces (~26 MB): fetched on first use and then kept, not precached
-        globIgnores: ['fonts/**'],
+        // Japanese and Korean fonts are rarely needed: fetched on first use and then kept, not precached
+        globIgnores: ['**/noto-sans-jp-*.woff2', '**/noto-sans-kr-*.woff2'],
         runtimeCaching: [
           {
-            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes('/fonts/zevheitc/'),
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && /noto-sans-(jp|kr)-.*\.woff2$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'app-fonts',

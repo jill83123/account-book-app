@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/chiron-hei-hk';
+@import '@fontsource-variable/noto-sans-jp/wght.css';
+@import '@fontsource-variable/noto-sans-kr/wght.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -34,19 +38,20 @@
   color-scheme: dark;
 }
 
-/* digits 0-9 and the dollar sign only come from Inter: the Zev Hei TC web build has no tabular digits ("1" is much narrower than "0"), and amounts need to line up */
+/* every symbol (not letters or digits) comes from Chiron Hei HK, to sit with the Chinese text; the dollar sign and the ampersand stay with Inter, whose bar runs through the whole S */
 @font-face {
-  font-family: 'Digits';
+  font-family: 'Slash';
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
-  unicode-range: U+24, U+30-39;
+  src: url('@fontsource-variable/chiron-hei-hk/files/chiron-hei-hk-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0021-0023, U+0025, U+0027-002B, U+002D-002F, U+003A-0040, U+005B-0060, U+007B-007E, U+00B7, U+00D7, U+00F7;
 }
 
 @theme inline {
   --font-sans:
-    'Digits', 'ZevHeiTC-N Web', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+    'Slash', 'Inter Variable', 'Chiron Hei HK Variable', 'Noto Sans JP Variable', 'Noto Sans KR Variable', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei',
+    system-ui, sans-serif;
   --color-primary: var(--primary);
   --color-primary-soft: color-mix(in oklab, var(--primary) 14%, var(--surface));
   --color-primary-strong: color-mix(in oklab, var(--primary) 78%, var(--ink));
@@ -70,10 +75,6 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  /* Zev Hei TC: IDSP = extra spacing between Chinese characters, in 1/1000 em (0 = none, 20 = 2%); width stays at the default 100% */
-  font-variation-settings: 'IDSP' 0;
-  /* slightly looser tracking so Latin text is not cramped */
-  letter-spacing: 0.02em;
   /* digits all the same width, so amounts line up */
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
