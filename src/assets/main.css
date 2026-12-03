@@ -72,6 +72,8 @@ body {
   font-family: var(--font-sans);
   /* Zev Hei TC: IDSP = extra spacing between Chinese characters, in 1/1000 em (0 = none, 20 = 2%); width stays at the default 100% */
   font-variation-settings: 'IDSP' 0;
+  /* slightly looser tracking so Latin text is not cramped */
+  letter-spacing: 0.02em;
   /* digits all the same width, so amounts line up */
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
