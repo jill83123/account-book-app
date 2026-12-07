@@ -28,8 +28,6 @@ watch(
 let timer = 0
 let from = { x: 0, y: 0 }
 let held = false
-/** the row that has been held but not yet let go of or moved */
-let ready = ''
 
 function down(e: PointerEvent, id: string) {
   held = false
@@ -68,24 +66,23 @@ let raf = 0
 const stopScroll = (e: TouchEvent) => e.preventDefault()
 
 function holdForCarry(id: string) {
-  ready = id
   window.addEventListener('touchmove', stopScroll, { passive: false })
   window.addEventListener('pointermove', carryMove)
   window.addEventListener('pointerup', carryUp)
   window.addEventListener('pointercancel', carryUp)
+  // the row is picked up as soon as the hold is up, like the category page
+  beginDrag(id)
 }
 
 function carryMove(e: PointerEvent) {
   pointerY = e.clientY
-  // the row is picked up as soon as the finger moves
-  if (ready && !drag.value && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) beginDrag(ready)
 }
 
 function beginDrag(id: string) {
   const row = listEl.value?.querySelector<HTMLElement>(`[data-id="${id}"]`)
   if (!row) return
   const r = row.getBoundingClientRect()
-  grabY = from.y - (r.top + r.height / 2)
+  grabY = pointerY - (r.top + r.height / 2)
   drag.value = { id, dy: 0 }
   raf = requestAnimationFrame(frame)
 }
@@ -127,7 +124,7 @@ async function frame() {
     const card = cur.firstElementChild as HTMLElement | null
     // placed from where the row sits in the layout, not from where it is drawn: the row slides to its new place
     // when swapped, and following that slide made the carried row jump
-    if (card) card.style.transform = `translate3d(0, ${centre - (box.top + cur.offsetTop + cur.offsetHeight / 2)}px, 0)`
+    if (card) card.style.transform = `translate3d(0, ${centre - (box.top + cur.offsetTop + cur.offsetHeight / 2)}px, 0) scale(1.02)`
   }
   if (pointerY < 90) window.scrollBy(0, -10)
   else if (pointerY > window.innerHeight - 90) window.scrollBy(0, 10)
@@ -144,7 +141,6 @@ function stopCarry() {
 
 async function carryUp() {
   stopCarry()
-  ready = ''
   if (!drag.value) {
     // held and let go without moving: nothing happens (picking has its own button)
     return
@@ -167,7 +163,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="listEl" class="relative" :class="!flat && 'card py-0'">
-    <TransitionGroup name="rows" tag="div" class="divide-y divide-line">
+    <TransitionGroup :name="drag ? 'rows' : 'still'" tag="div" class="divide-y divide-line">
       <button
         v-for="r in rows"
         :key="r.id"
