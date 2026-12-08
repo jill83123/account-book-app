@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ChevronLeft, ChevronRight, Pencil, Plus, Star, Store, X } from '@/lib/uiIcons'
+import { ChevronLeft, ChevronRight, Pencil, Plus, Star, Store, Trash2, X } from '@/lib/uiIcons'
 import { remove, save as save_, saveMany } from '@/db'
 import type { Rec } from '@/db/types'
 import { collectItemNames } from '@/lib/itemNames'
@@ -276,6 +276,18 @@ async function toggleItem(itemName: string) {
 /** 有記錄用到的商家不能刪除 */
 const inUse = computed(() => data.records.some((r) => r.merchantId === openId.value))
 
+/** 沒有任何記錄用到的品項才能刪除 */
+async function destroyItem() {
+  const m = current.value
+  const item = detailItem.value
+  if (!m || !item) return
+  if (used(item) > 0) return ui.toast('已有記錄使用這個品項，不能刪除', 'error')
+  if (!(await ui.confirm(`刪除品項${item}？`, { danger: true, confirmText: '刪除' }))) return
+  await save_('merchants', { ...m, items: m.items.filter((i) => i.name !== item) })
+  ui.toast('已刪除品項', 'success')
+  detailItem.value = null
+}
+
 async function destroy() {
   const m = current.value
   if (!m) return
@@ -392,7 +404,17 @@ async function destroy() {
           @click.self="detailOpen = false"
         >
           <div class="card flex max-h-[85vh] w-full max-w-[26rem] flex-col gap-3 p-5 shadow-xl">
-            <h3 class="shrink-0 truncate text-lg font-bold">{{ detailTitle }}</h3>
+            <div class="flex shrink-0 items-center justify-between gap-2">
+              <h3 class="truncate text-lg font-bold">{{ detailTitle }}</h3>
+              <button
+                v-if="detailItem && used(detailItem) === 0"
+                class="icon-btn -my-1.5 -mr-2 size-9 border-0 bg-transparent text-danger"
+                aria-label="刪除品項"
+                @click="destroyItem"
+              >
+                <Trash2 :size="18" />
+              </button>
+            </div>
             <div v-if="detailItem" class="shrink-0">
               <label class="label" for="item-name">品名</label>
               <input
@@ -403,7 +425,7 @@ async function destroy() {
                 :disabled="nameLocked"
               />
             </div>
-            <div class="flex min-h-0 flex-1 flex-col">
+            <div v-if="detailRows.length" class="flex min-h-0 flex-1 flex-col">
               <label v-if="detailRows.length && detailItem" class="label shrink-0">細項</label>
               <div class="-mx-1 -my-1 min-h-0 flex-1 space-y-2 overflow-y-auto px-1 py-1">
                 <div v-for="d in detailRows" :key="d.name">
