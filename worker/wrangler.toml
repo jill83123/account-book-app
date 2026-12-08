@@ -20,6 +20,11 @@ VAPID_PRIVATE_JWK = ""
 # The client secret is NOT stored here. Set it with:  npx wrangler secret put GOOGLE_CLIENT_SECRET
 # The Gemini API key for AI 發票辨識 is not stored here either. Set it with:  npx wrangler secret put GEMINI_API_KEY
 
+# Gemini 不支援部分地區（例如香港）。Worker 預設在離你最近的機房執行，會被判定為該地區而回 400，
+# 所以固定在美國執行。
+[placement]
+region = "aws:us-east-1"
+
 # --- 推播提醒（Web Push）---
 # 每台裝置一個 Durable Object，存訂閱與提醒時間，到時間自己醒來發送，不用排程輪詢。
 # 不需要另外建立任何東西，部署時會自動建好。

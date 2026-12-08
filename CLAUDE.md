@@ -255,7 +255,7 @@ Cloudflare Worker，用來保管 Google 用戶端密鑰、代理 Gemini、發送
 - `worker/src/index.js`：入口與路由；`/config`、`/token`、`/refresh`、`/revoke`，其他轉給 `ai.js` 與 `push.js`；檢查 `ALLOWED_ORIGINS`。
 - `worker/src/ai.js`：`/ai/models`、`/ai/generate`，用 Google 權杖驗證後轉給 Gemini，金鑰存在 Worker 的密鑰。
 - `worker/src/push.js`：`/push/*`；每台裝置一個 Durable Object `PushDevice`，存訂閱與提醒時段，到時間自己醒來發送。
-- `worker/wrangler.toml`：範例設定（佔位值）；實際值寫在被忽略的 `wrangler.local.toml`。
+- `worker/wrangler.toml`：範例設定（佔位值）；實際值寫在被忽略的 `wrangler.local.toml`；`[placement]` 固定 Worker 在美國執行，避開 Gemini 不支援的地區。
 - `worker/scripts/deploy.mjs`：`npm run deploy`；檢查設定、部署時把推播私鑰改存成加密密鑰。
 - `worker/scripts/gen-vapid.mjs`：產生推播金鑰並寫進本機設定，不印出。
 - `worker/scripts/sync-config.mjs`：讓本機設定跟上範例，列出沒填的項目。
