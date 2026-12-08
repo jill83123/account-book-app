@@ -114,18 +114,16 @@ const photos = ref<Photo[]>([])
 const big = ref('')
 /** tap the title to read it in full */
 const titleOpen = ref(false)
-/** the same for the name of each item in a multi-item record */
-const openLines = ref(new Set<string>())
-function toggleLine(id: string) {
-  const s = new Set(openLines.value)
-  if (!s.delete(id)) s.add(id)
-  openLines.value = s
+/** one tap opens every item name and detail in full, another folds them back */
+const detailsOpen = ref(false)
+function toggleDetails() {
+  detailsOpen.value = !detailsOpen.value
 }
 watch(
   () => rec.value?.id,
   async (id) => {
     titleOpen.value = false
-    openLines.value = new Set()
+    detailsOpen.value = false
     releasePhotos(photos.value)
     photos.value = id ? await loadPhotos(id) : []
   },
@@ -212,8 +210,8 @@ async function destroy() {
           <li v-for="(d, i) in rec.lines[0]!.details" :key="i" class="contents">
             <span
               class="min-w-0 cursor-pointer"
-              :class="openLines.has(`d${i}`) ? 'break-words' : 'truncate'"
-              @click="toggleLine(`d${i}`)"
+              :class="detailsOpen ? 'break-words' : 'truncate'"
+              @click="toggleDetails()"
             >
               {{ d.name }}
             </span>
@@ -230,16 +228,16 @@ async function destroy() {
             <p class="flex min-w-0 items-center text-xs leading-4 text-ink/70"><CatPath :id="l.categoryId" /></p>
             <p
               class="cursor-pointer text-sm leading-[18px] font-medium"
-              :class="openLines.has(l.id) ? 'break-words' : 'truncate'"
-              @click="toggleLine(l.id)"
+              :class="detailsOpen ? 'break-words' : 'truncate'"
+              @click="toggleDetails()"
             >
               {{ lineName(l) || data.catName(l.categoryId) }}
             </p>
             <p
               v-if="l.details?.length"
               class="cursor-pointer text-xs leading-4 text-ink"
-              :class="openLines.has(`${l.id}d`) ? 'break-words' : 'truncate'"
-              @click="toggleLine(`${l.id}d`)"
+              :class="detailsOpen ? 'break-words' : 'truncate'"
+              @click="toggleDetails()"
             >
               {{ l.details.map((d) => `${d.name}${d.qty ? ` ×${d.qty}` : ''}${d.amount ? ` $${fmt(d.amount)}` : ''}`).join('、') }}
             </p>
