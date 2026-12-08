@@ -45,7 +45,7 @@ const EXPENSE: Group[] = [
     kids: [
       ['房租', 'house'],
       ['水電瓦斯', 'zap'],
-      ['日用品', 'pumpsoap'],
+      ['日用品', 'toiletpaper'],
       ['家具家電', 'plug'],
       ['修繕', 'wrench'],
       ['電信網路', 'wifi'],
@@ -285,7 +285,7 @@ export async function splitInterestIncome(): Promise<void> {
 }
 
 /** Bumped whenever refreshStarterCategories has something new to do; each device runs it once per version. */
-export const STARTER_VERSION = 13
+export const STARTER_VERSION = 14
 
 /** Names the starter set changed, as [the old name, the new one]; only a sub-category under 交通 is renamed. */
 const RENAMES: [string, string][] = [
@@ -303,7 +303,8 @@ const ICON_CHANGES: [string, string, string][] = [
   ['房租', 'building', 'house'],
   ['房租', 'key', 'house'],
   ['房租', 'contract', 'house'],
-  ['日用品', 'package', 'pumpsoap'],
+  ['日用品', 'package', 'toiletpaper'],
+  ['日用品', 'pumpsoap', 'toiletpaper'],
   ['保健食品', 'leaf', 'capsules'],
   ['課程', 'graduation', 'teacher'],
   ['飼料零食', 'bone', 'soup'],
