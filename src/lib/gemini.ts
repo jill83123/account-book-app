@@ -20,10 +20,12 @@ export type ScanMode = 'split' | 'merge'
 export function expenseCategoryNames(cats: Category[]): string[] {
   const byId = new Map(cats.map((c) => [c.id, c]))
   const out: string[] = []
-  for (const c of cats.filter((x) => x.kind === 'expense')) {
+  // hidden categories (and everything under a hidden one) are never offered
+  for (const c of cats.filter((x) => x.kind === 'expense' && !x.hidden)) {
+    const p = c.parentId ? byId.get(c.parentId) : undefined
+    if (p?.hidden) continue
     const hasKids = cats.some((k) => k.parentId === c.id)
     if (hasKids) continue
-    const p = c.parentId ? byId.get(c.parentId) : undefined
     out.push(p ? `${p.name}/${c.name}` : c.name)
   }
   return out
