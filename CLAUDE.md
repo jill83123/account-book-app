@@ -122,6 +122,7 @@
 - `src/lib/colors.ts`：分類、帳戶、帳本用的色彩 `P` 與 `COLORS`（以主題藍轉色相而成）。
 - `src/lib/themes.ts`：主題色清單 `THEMES`。
 - `src/lib/icons.ts`：分類圖示（FontAwesome）清單、分組、`iconOf`。
+- `src/lib/iconNames.ts`：分類圖示的中文名稱，選圖示點一下時顯示；新增圖示時要同步補名稱。
 - `src/lib/uiIcons.ts`：介面圖示（Lucide）統一出口，新圖示加在這裡；`Nav` 開頭的是底部導覽用。
 - `src/lib/dragScroll.ts`：`vDragScroll` 指令，滑鼠拖曳橫向捲動。
 - `src/lib/id.ts`：`uid`、`shuffle`。

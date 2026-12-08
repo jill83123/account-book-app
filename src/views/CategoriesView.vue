@@ -6,6 +6,7 @@ import { ChevronLeft, Eye, EyeOff, Pencil, Plus } from '@/lib/uiIcons'
 import { remove, save, saveMany } from '@/db'
 import type { Category, CategoryKind } from '@/db/types'
 import { COLORS, ICON_GROUPS } from '@/lib/icons'
+import { ICON_NAMES } from '@/lib/iconNames'
 import { vDragScroll } from '@/lib/dragScroll'
 import { uid } from '@/lib/id'
 import { fmt } from '@/lib/money'
@@ -82,6 +83,35 @@ const color = ref(COLORS[0]!)
 const parentId = ref<string | null>(null)
 const budget = ref('')
 const pickingIcon = ref(false)
+/** the icon tapped in the picker; its name shows in a bubble until it is confirmed */
+const pending = ref('')
+const nameTip = ref<{ name: string; x: number; y: number; arrow: number } | null>(null)
+let tipTimer = 0
+/** put the bubble above the tapped icon, or hide it when that icon is scrolled out of the box */
+function placeTip() {
+  if (!nameTip.value) return
+  const k = pending.value
+  const el = k ? iconBox.value?.querySelector<HTMLElement>(`[data-icon="${k}"]`) : null
+  const box = iconBox.value?.getBoundingClientRect()
+  if (!el || !box) return (nameTip.value = null)
+  const r = el.getBoundingClientRect()
+  if (r.bottom > box.bottom || r.top < box.top) return (nameTip.value = null)
+  const mid = r.left + r.width / 2
+  const x = Math.min(Math.max(mid, 56), window.innerWidth - 56)
+  nameTip.value = { name: ICON_NAMES[k] ?? k, x, y: r.top - 11, arrow: mid - x }
+}
+function pickIcon(k: string) {
+  pending.value = k
+  nameTip.value = { name: '', x: 0, y: 0, arrow: 0 }
+  placeTip()
+  // the bubble stays a couple of seconds, the chosen icon keeps its ring
+  window.clearTimeout(tipTimer)
+  tipTimer = window.setTimeout(() => (nameTip.value = null), 2000)
+}
+function confirmIcon() {
+  if (pending.value) icon.value = pending.value
+  pickingIcon.value = false
+}
 
 function edit(c?: Category, parent: string | null = null) {
   editing.value = c ?? null
@@ -410,7 +440,7 @@ onBeforeUnmount(() => {
             type="button"
             class="relative shrink-0 transition active:scale-95"
             aria-label="更換圖示"
-            @click="pickingIcon = true"
+            @click="(pending = ''), (nameTip = null), (pickingIcon = true)"
           >
             <CatIcon :icon="icon" :color="color" :size="64" />
             <span
@@ -488,7 +518,11 @@ onBeforeUnmount(() => {
                 {{ g.name }}
               </button>
             </div>
-            <div ref="iconBox" class="scrollbar-none relative -mx-1.5 min-h-0 flex-1 overflow-y-auto p-1.5">
+            <div
+              ref="iconBox"
+              class="scrollbar-none relative -mx-1.5 min-h-0 flex-1 overflow-y-auto p-1.5"
+              @scroll.passive="placeTip"
+            >
               <section
                 v-for="g in ICON_GROUPS"
                 :key="g.name"
@@ -496,22 +530,38 @@ onBeforeUnmount(() => {
                 class="mb-3 last:mb-0"
               >
                 <h3 class="mb-1.5 text-xs font-semibold text-muted">{{ g.name }}</h3>
-                <!-- fixed size icons, as many per row as fit, spread edge to edge -->
+                <!-- fixed size icons, as many per row as fit, spread edge to edge; a tap shows the name, 確認 picks it -->
                 <div class="grid grid-cols-[repeat(auto-fill,36px)] justify-between gap-x-1.5 gap-y-2.5">
                   <button
                     v-for="k in g.keys"
                     :key="k"
                     class="grid place-items-center"
-                    :aria-label="k"
-                    :aria-pressed="icon === k"
-                    @click="(icon = k), (pickingIcon = false)"
+                    :aria-label="ICON_NAMES[k] ?? k"
+                    :aria-pressed="(pending || icon) === k"
+                    :data-icon="k"
+                    @click="pickIcon(k)"
                   >
-                    <CatIcon :icon="k" :color="color" :size="36" :ring="icon === k" />
+                    <CatIcon :icon="k" :color="color" :size="36" :ring="(pending || icon) === k" />
                   </button>
                 </div>
               </section>
             </div>
-            <button type="button" class="btn btn-soft" @click="pickingIcon = false">取消</button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="btn btn-soft" @click="pickingIcon = false">取消</button>
+              <button type="button" class="btn btn-primary" :disabled="!pending" @click="confirmIcon">確認</button>
+            </div>
+          </div>
+          <div
+            v-if="nameTip"
+            class="pointer-events-none fixed z-[61] -translate-x-1/2 -translate-y-full rounded-xl bg-ink px-3 py-1.5 text-xs font-medium whitespace-nowrap text-bg shadow-lg"
+            :style="{ left: nameTip.x + 'px', top: nameTip.y + 'px' }"
+          >
+            {{ nameTip.name }}
+            <!-- the little triangle pointing down at the icon -->
+            <span
+              class="absolute -bottom-1 size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-ink"
+              :style="{ left: `calc(50% + ${nameTip.arrow}px)` }"
+            />
           </div>
         </div>
       </Transition>
