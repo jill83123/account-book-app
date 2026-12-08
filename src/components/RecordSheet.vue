@@ -114,10 +114,18 @@ const photos = ref<Photo[]>([])
 const big = ref('')
 /** tap the title to read it in full */
 const titleOpen = ref(false)
+/** the same for the name of each item in a multi-item record */
+const openLines = ref(new Set<string>())
+function toggleLine(id: string) {
+  const s = new Set(openLines.value)
+  if (!s.delete(id)) s.add(id)
+  openLines.value = s
+}
 watch(
   () => rec.value?.id,
   async (id) => {
     titleOpen.value = false
+    openLines.value = new Set()
     releasePhotos(photos.value)
     photos.value = id ? await loadPhotos(id) : []
   },
@@ -202,7 +210,13 @@ async function destroy() {
         <!-- three columns that size themselves, so the count and the price sit close and line up row to row -->
         <ul v-if="rec.lines[0]!.details?.length" class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2.5 gap-y-1 text-sm">
           <li v-for="(d, i) in rec.lines[0]!.details" :key="i" class="contents">
-            <span class="min-w-0 truncate">{{ d.name }}</span>
+            <span
+              class="min-w-0 cursor-pointer"
+              :class="openLines.has(`d${i}`) ? 'break-words' : 'truncate'"
+              @click="toggleLine(`d${i}`)"
+            >
+              {{ d.name }}
+            </span>
             <span class="text-right text-muted">×{{ d.qty || 1 }}</span>
             <span class="text-left"><MoneyText v-if="d.amount" :n="d.amount" /></span>
           </li>
@@ -214,8 +228,19 @@ async function destroy() {
           <CatIcon :icon="data.catMap.get(l.categoryId)?.icon" :color="data.catMap.get(l.categoryId)?.color" :size="36" />
           <div class="min-w-0 flex-1">
             <p class="flex min-w-0 items-center text-xs leading-4 text-ink/70"><CatPath :id="l.categoryId" /></p>
-            <p class="truncate text-sm leading-[18px] font-medium">{{ lineName(l) || data.catName(l.categoryId) }}</p>
-            <p v-if="l.details?.length" class="text-xs leading-4 text-ink">
+            <p
+              class="cursor-pointer text-sm leading-[18px] font-medium"
+              :class="openLines.has(l.id) ? 'break-words' : 'truncate'"
+              @click="toggleLine(l.id)"
+            >
+              {{ lineName(l) || data.catName(l.categoryId) }}
+            </p>
+            <p
+              v-if="l.details?.length"
+              class="cursor-pointer text-xs leading-4 text-ink"
+              :class="openLines.has(`${l.id}d`) ? 'break-words' : 'truncate'"
+              @click="toggleLine(`${l.id}d`)"
+            >
               {{ l.details.map((d) => `${d.name}${d.qty ? ` ×${d.qty}` : ''}${d.amount ? ` $${fmt(d.amount)}` : ''}`).join('、') }}
             </p>
             <p v-if="l.note || (l.amortMonths && l.amortMonths > 1)" class="flex items-center gap-2 truncate text-xs leading-4 text-muted">
