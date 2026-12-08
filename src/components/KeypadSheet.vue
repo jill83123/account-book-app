@@ -16,7 +16,10 @@ const keys = ['7', '8', '9', 'back', '4', '5', '6', '+', '1', '2', '3', '-', '0'
 
 function press(k: string) {
   if (k === 'back') expr.value = expr.value.slice(0, -1)
-  else expr.value += k
+  else if (/^\d$/.test(k) && /(^|[+\-×÷])0$/.test(expr.value)) {
+    // 數字開頭的 0 不留：0123 變成 123，連續按 0 還是一個 0
+    expr.value = expr.value.slice(0, -1) + k
+  } else expr.value += k
 }
 
 const preview = () => evalExpr(expr.value)
