@@ -1,4 +1,4 @@
-import { db, remove, save } from '@/db'
+import { db, remove, save, saveMany } from '@/db'
 import type { Rec } from '@/db/types'
 import { uid } from './id'
 import { compareRecords } from './order'
@@ -56,4 +56,37 @@ export async function applyMerge(plan: Extract<MergePlan, { merged: Rec }>) {
   }
   await save('records', merged)
   for (const r of rest) await remove('records', r.id)
+}
+
+export type SplitPlan = { error: string } | { keep: Rec; added: Rec[] }
+
+/**
+ * Take a many-item record apart: the first item stays in the record (which keeps its note and photos), every other item
+ * becomes a record of its own on the same day, in the same ledger and account, with the same merchant and companions.
+ */
+export function planSplit(r: Rec): SplitPlan {
+  if (r.type === 'transfer' || r.adjust) return { error: '這種記錄沒有品項可以拆' }
+  if (r.lines.length < 2) return { error: '只有一個品項，不用拆' }
+  if (r.split) return { error: '有分帳的記錄不能拆開' }
+  if (r.recurringId) return { error: '週期或分期產生的記錄不能拆開' }
+  const [first, ...others] = r.lines as [Rec['lines'][number], ...Rec['lines']]
+  const at = r.createdAt ?? r.updatedAt
+  const keep: Rec = { ...r, lines: [first], total: first.amount }
+  // each one sits just under the one before it, as the items were listed
+  const added = others.map((l, i): Rec => ({
+    ...r,
+    id: uid(),
+    lines: [l],
+    total: l.amount,
+    note: undefined,
+    createdAt: at - (i + 1),
+    // a record placed by hand: the new ones go between it and the next, in order
+    ...(r.pos === undefined ? {} : { pos: r.pos + (i + 1) / (others.length + 1) }),
+  }))
+  return { keep, added }
+}
+
+/** Write a split. */
+export async function applySplit(plan: Extract<SplitPlan, { keep: Rec }>) {
+  await saveMany('records', [plan.keep, ...plan.added])
 }

@@ -103,7 +103,7 @@
 - `src/lib/customCurrency.ts`：自訂與內建幣別的合併清單、顯示與排序存取、`currencyName`、`baseName`。
 - `src/lib/budget.ts`：分類與帳本每月預算的取得與預設。
 - `src/lib/order.ts`：記錄排序 `compareRecords`（日期、當天手動順序、時間）。
-- `src/lib/merge.ts`：`planMerge` 檢查並算出合併結果，`applyMerge` 把單項記錄併成一筆多品項（附圖換新 id 移到保留的那筆）。
+- `src/lib/merge.ts`：`planMerge`、`applyMerge` 把單項記錄併成一筆多品項（附圖換新 id 移到保留的那筆）；`planSplit`、`applySplit` 把多品項記錄拆回單項記錄（第一個品項留在原記錄）。
 - `src/lib/split.ts`：分帳份額、自己的支出 `myTotal`、別人付、依分帳建立或更新借款。
 - `src/lib/recurrence.ts`：週期與分期的日期推算、自動入帳、待確認項目、產生記錄。
 - `src/lib/reminders.ts`：提醒的組成與封存規則（每日、待確認、即將、信用卡、借款）。
@@ -177,7 +177,7 @@
 - `src/components/KeypadSheet.vue`：數字鍵盤。
 - `src/components/DatePickerSheet.vue`、`src/components/TimePickerSheet.vue`：日期與時間選擇。
 - `src/components/ScanSheet.vue`：發票掃描與貼回 AI 回覆。
-- `src/components/RecordSheet.vue`：點記錄開的查看視窗，含編輯、複製、刪除；餘額調整記錄只能改金額與日期。
+- `src/components/RecordSheet.vue`：點記錄開的查看視窗，含編輯、複製、刪除、多品項拆開；餘額調整記錄只能改金額與日期。
 - `src/components/ImageViewer.vue`：附圖全螢幕檢視，縮放與拖曳。
 
 列表與顯示：
@@ -291,7 +291,7 @@ Cloudflare Worker，用來保管 Google 用戶端密鑰、代理 Gemini、發送
 - `db.test.ts`：存、刪、時間戳。
 - `demo.test.ts`：示範資料。
 - `members.test.ts`：成員。
-- `merge.test.ts`：記錄合併。
+- `merge.test.ts`：記錄合併與拆開。
 - `money.test.ts`：金額與算式。
 - `order.test.ts`：記錄排序。
 - `palette.test.ts`：配色遷移。

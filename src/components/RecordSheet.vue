@@ -2,9 +2,10 @@
 import MoneyText from '@/components/MoneyText.vue'
 import { computed, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeftRight, BookMarked, Clock, Copy, Pencil, Repeat, Scale, Store, Users, Wallet, X } from '@/lib/uiIcons'
+import { ArrowLeftRight, BookMarked, Clock, Copy, Layers, Pencil, Repeat, Scale, Store, Users, Wallet, X } from '@/lib/uiIcons'
 import { P } from '@/lib/colors'
-import { remove, save } from '@/db'
+import { remove, save, saveMany } from '@/db'
+import { applySplit, planSplit } from '@/lib/merge'
 import { forgetPhotos, loadPhotos, releasePhotos, type Photo } from '@/lib/images'
 import { addedAt, weekday, WEEKDAYS } from '@/lib/date'
 import { evalExpr, fmt } from '@/lib/money'
@@ -160,6 +161,28 @@ async function saveAdjust() {
   if (n == null || n === 0) return ui.toast('請輸入調整金額，不能是 0', 'error')
   await save('records', { ...r, type: n > 0 ? 'income' : 'expense', total: Math.abs(n), date: adjDate.value || r.date })
   adjOpen.value = false
+}
+
+const canSplit = computed(() => {
+  const r = rec.value
+  return Boolean(r && r.type !== 'transfer' && r.lines.length > 1 && !r.split && !r.recurringId)
+})
+
+async function split() {
+  const r = rec.value
+  if (!r) return
+  const plan = planSplit(r)
+  if ('error' in plan) return ui.toast(plan.error, 'info')
+  if (!(await ui.confirm(`拆成 ${r.lines.length} 筆記錄？`, { message: '每個品項會變成獨立的一筆，備註和附圖留在第一筆。', confirmText: '拆開' }))) return
+  await applySplit(plan)
+  ui.viewingId = ''
+  ui.toast(`已拆成 ${r.lines.length} 筆`, 'success', {
+    label: '復原',
+    run: () => {
+      void saveMany('records', [r])
+      for (const a of plan.added) void remove('records', a.id)
+    },
+  })
 }
 
 async function destroy() {
@@ -318,7 +341,10 @@ async function destroy() {
         <button class="btn btn-delete" @click="destroy">刪除</button>
         <button class="btn btn-primary flex-1" @click="editAdjust"><Pencil :size="17" />編輯</button>
       </div>
-      <div v-else class="flex gap-2 pt-2">
+      <button v-if="canSplit" class="btn btn-soft w-full" @click="split">
+        <Layers :size="17" />拆成 {{ rec.lines.length }} 筆記錄
+      </button>
+      <div v-if="!rec.adjust" class="flex gap-2" :class="canSplit ? '' : 'pt-2'">
         <button class="btn btn-delete w-24 shrink-0" @click="destroy">刪除</button>
         <button class="btn btn-ghost w-24 shrink-0" @click="copy"><Copy :size="17" />複製</button>
         <button class="btn btn-primary flex-1" @click="edit"><Pencil :size="17" />編輯</button>

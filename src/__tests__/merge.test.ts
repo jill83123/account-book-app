@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planMerge } from '@/lib/merge'
+import { planMerge, planSplit } from '@/lib/merge'
 import { line, rec } from './helpers'
 
 describe('planMerge', () => {
@@ -37,5 +37,35 @@ describe('planMerge', () => {
     const plan = planMerge([rec({ merchantId: 'm1' }), rec({ merchantId: 'm2' })])
     expect('error' in plan).toBe(false)
     if (!('error' in plan)) expect(plan.merchantDiffers).toBe(true)
+  })
+})
+
+describe('planSplit', () => {
+  it('第一個品項留在原記錄，其餘各成一筆', () => {
+    const r = rec({ lines: [line(50), line(30), line(20)], note: '午餐', merchantId: 'm1', companions: ['x'], createdAt: 1000 })
+    const plan = planSplit(r)
+    if ('error' in plan) throw new Error(plan.error)
+    expect(plan.keep.id).toBe(r.id)
+    expect(plan.keep.total).toBe(50)
+    expect(plan.keep.note).toBe('午餐')
+    expect(plan.added.map((a) => a.total)).toEqual([30, 20])
+    expect(plan.added.every((a) => a.id !== r.id && a.note === undefined && a.merchantId === 'm1' && a.date === r.date)).toBe(true)
+    expect(plan.added.map((a) => a.createdAt)).toEqual([999, 998])
+  })
+
+  it('手動排過位置的記錄，拆出來的排在它後面、下一筆前面', () => {
+    const plan = planSplit(rec({ lines: [line(1), line(2), line(3)], pos: 4 }))
+    if ('error' in plan) throw new Error(plan.error)
+    const ps = plan.added.map((a) => a.pos!)
+    expect(ps[0]).toBeGreaterThan(4)
+    expect(ps[1]).toBeGreaterThan(ps[0]!)
+    expect(ps[1]).toBeLessThan(5)
+  })
+
+  it('單品項、轉帳、分帳、週期產生的不能拆', () => {
+    expect('error' in planSplit(rec())).toBe(true)
+    expect('error' in planSplit(rec({ type: 'transfer', lines: [line(1), line(2)] }))).toBe(true)
+    expect('error' in planSplit(rec({ lines: [line(1), line(2)], split: { mode: 'even', shares: [] } }))).toBe(true)
+    expect('error' in planSplit(rec({ lines: [line(1), line(2)], recurringId: 'x' }))).toBe(true)
   })
 })
