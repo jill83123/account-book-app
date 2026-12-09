@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { BookMarked, ChevronRight, Pencil, Store, Tag, Trash2, X } from '@/lib/uiIcons'
+import { BookMarked, ChevronRight, Layers, Pencil, Store, Tag, Trash2, X } from '@/lib/uiIcons'
 import { remove, save, saveMany } from '@/db'
 import type { Merchant, Rec } from '@/db/types'
 import { forgetPhotos } from '@/lib/images'
 import { uid } from '@/lib/id'
+import { applyMerge, planMerge } from '@/lib/merge'
 import { useData } from '@/stores/data'
 import { useUi } from '@/stores/ui'
 import BottomSheet from './BottomSheet.vue'
@@ -114,6 +115,22 @@ watch(pickedLedger, async (id) => {
   pickedLedger.value = ''
 })
 
+// ---- merge into one record with many items
+async function merge() {
+  const plan = planMerge(chosen.value)
+  if ('error' in plan) return ui.toast(plan.error, 'info')
+  const n = chosen.value.length
+  const message = plan.merchantDiffers ? '商家不同，會使用最上面那筆的商家。' : undefined
+  if (!(await ui.confirm(`合併這 ${n} 筆記錄？`, { message, confirmText: '合併' }))) return
+  const before = [...chosen.value]
+  await applyMerge(plan)
+  ui.toast(`已合併成 1 筆，共 ${plan.merged.lines.length} 個品項`, 'success', {
+    label: '復原',
+    run: () => void saveMany('records', before),
+  })
+  ui.stopSelect()
+}
+
 // ---- delete
 async function destroy() {
   const n = chosen.value.length
@@ -136,6 +153,7 @@ async function destroy() {
     <div class="mx-auto flex max-w-xl items-center gap-2">
       <button class="icon-btn size-10 shrink-0" aria-label="結束選取" @click="ui.stopSelect()"><X :size="20" /></button>
       <p class="min-w-0 flex-1 text-sm font-semibold">已選 {{ ui.selectedIds.length }} 筆</p>
+      <button class="btn btn-soft btn-sm" :disabled="ui.selectedIds.length < 2" @click="merge"><Layers :size="16" />合併</button>
       <button class="btn btn-primary btn-sm" :disabled="!ui.selectedIds.length" @click="actionSheet = true"><Pencil :size="16" />編輯</button>
       <button class="icon-btn size-10 shrink-0 text-danger" aria-label="刪除" :disabled="!ui.selectedIds.length" @click="destroy">
         <Trash2 :size="19" />

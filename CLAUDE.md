@@ -103,6 +103,7 @@
 - `src/lib/customCurrency.ts`：自訂與內建幣別的合併清單、顯示與排序存取、`currencyName`、`baseName`。
 - `src/lib/budget.ts`：分類與帳本每月預算的取得與預設。
 - `src/lib/order.ts`：記錄排序 `compareRecords`（日期、當天手動順序、時間）。
+- `src/lib/merge.ts`：`planMerge` 檢查並算出合併結果，`applyMerge` 把單項記錄併成一筆多品項（附圖換新 id 移到保留的那筆）。
 - `src/lib/split.ts`：分帳份額、自己的支出 `myTotal`、別人付、依分帳建立或更新借款。
 - `src/lib/recurrence.ts`：週期與分期的日期推算、自動入帳、待確認項目、產生記錄。
 - `src/lib/reminders.ts`：提醒的組成與封存規則（每日、待確認、即將、信用卡、借款）。
@@ -183,7 +184,7 @@
 
 - `src/components/RecordList.vue`：記錄列表，可選取、當天長按拖曳。
 - `src/components/RecordCard.vue`：單筆記錄的一列。
-- `src/components/BatchBar.vue`：批次編輯的底部操作列。
+- `src/components/BatchBar.vue`：批次編輯的底部操作列；改分類、商家、帳本、合併、刪除。
 - `src/components/DonutChart.vue`：圓環圖。
 - `src/components/CatIcon.vue`、`src/components/CatPath.vue`：分類圖示、分類路徑。
 - `src/components/MoneyText.vue`：帶 `$` 的金額，`$` 與數字隔 1px。
@@ -290,6 +291,7 @@ Cloudflare Worker，用來保管 Google 用戶端密鑰、代理 Gemini、發送
 - `db.test.ts`：存、刪、時間戳。
 - `demo.test.ts`：示範資料。
 - `members.test.ts`：成員。
+- `merge.test.ts`：記錄合併。
 - `money.test.ts`：金額與算式。
 - `order.test.ts`：記錄排序。
 - `palette.test.ts`：配色遷移。
