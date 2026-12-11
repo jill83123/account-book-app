@@ -441,12 +441,25 @@ onBeforeRouteLeave(async () => {
 })
 onMounted(() => window.scrollTo(0, 0))
 
+// the category each item had under each type, so flipping income and back does not lose it
+const stashedCats = reactive(new Map<string, string>())
+
+/** an item with no category here still shows the one it had under the other type, faded */
+function ghostCat(l: LineForm) {
+  if (l.categoryId || type.value === 'transfer') return undefined
+  const other = type.value === 'income' ? 'expense' : 'income'
+  return data.catMap.get(stashedCats.get(`${l.id}:${other}`) ?? '')
+}
+
 watch(type, (t, old) => {
   if (!ready.value || t === 'transfer' || old === 'transfer') return
   // income and expense have different categories
   for (const l of lines.value) {
+    if (l.categoryId) stashedCats.set(`${l.id}:${old}`, l.categoryId)
     const c = data.catMap.get(l.categoryId)
-    if (!c || c.kind !== kind.value) l.categoryId = ''
+    if (c && c.kind === kind.value) continue
+    const back = stashedCats.get(`${l.id}:${t}`) ?? ''
+    l.categoryId = data.catMap.get(back)?.kind === kind.value ? back : ''
   }
 })
 
@@ -1091,7 +1104,7 @@ async function submit() {
     const used = lines.value.filter((l) => l.name.trim() || l.amountText.trim() || amountOf(l) !== 0)
     if (!used.length) return ui.toast('請輸入金額', 'error')
     for (const l of used) {
-      if (!l.categoryId) return ui.toast('請選擇分類', 'error')
+      if (!l.categoryId) return ui.toast(ghostCat(l) ? '請重新選擇分類' : '請選擇分類', 'error')
       if (evalExpr(l.amountText) == null)
         return ui.toast(`金額格式不正確：${l.amountText}`, 'error')
     }
@@ -1322,6 +1335,15 @@ function cancel() {
                 v-if="lineCat(l)"
                 :icon="lineCat(l)?.icon"
                 :color="lineCat(l)?.color"
+                :size="56"
+                :ring="i === active"
+              />
+              <!-- the category from the other type, faded: pick one for this type to replace it -->
+              <CatIcon
+                v-else-if="ghostCat(l)"
+                class="opacity-35"
+                :icon="ghostCat(l)?.icon"
+                :color="ghostCat(l)?.color"
                 :size="56"
                 :ring="i === active"
               />
