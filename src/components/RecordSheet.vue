@@ -357,7 +357,6 @@ async function destroy() {
       <div
         v-if="adjOpen"
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4"
-        @click.self="adjOpen = false"
         @keydown.esc="adjOpen = false"
       >
         <div class="card w-full max-w-[21rem] space-y-5 p-5 shadow-xl">

@@ -260,7 +260,6 @@ onBeforeUnmount(() => {
         <div
           v-if="open"
           class="fixed inset-0 z-[40] flex items-center justify-center bg-black/30 p-4"
-          @click.self="open = false"
           @keydown.esc="open = false"
         >
           <div class="card flex max-h-[calc(100dvh-2rem)] w-full max-w-[21rem] flex-col gap-5 p-5 shadow-xl">

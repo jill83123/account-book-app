@@ -142,7 +142,6 @@ const card = computed(() => {
         <div
           v-if="adjustOpen"
           class="fixed inset-0 z-[40] flex items-center justify-center bg-black/30 p-4"
-          @click.self="adjustOpen = false"
           @keydown.esc="adjustOpen = false"
         >
           <form class="card w-full max-w-[21rem] space-y-5 p-5 shadow-xl" @submit.prevent="adjust">

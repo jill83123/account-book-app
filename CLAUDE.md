@@ -163,7 +163,7 @@
 
 抽屜與視窗：
 
-- `src/components/BottomSheet.vue`：抽屜底座，插槽 `actions`、`search`、預設、`footer`；`fade` 控制底部漸層。
+- `src/components/BottomSheet.vue`：抽屜底座，插槽 `actions`、`search`、預設、`footer`；`fade` 控制底部漸層，`backdrop` 預設 `static` 不會由遮罩關閉。
 - `src/components/PickSheet.vue`：選項清單抽屜。
 - `src/components/UiLayer.vue`：全域提示 `toast` 與確認或輸入對話框，置中小視窗的範本。
 - `src/components/LedgerPickSheet.vue`：選帳本的抽屜，內含新增帳本的置中視窗。

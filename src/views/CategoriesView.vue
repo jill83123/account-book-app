@@ -503,7 +503,6 @@ onBeforeUnmount(() => {
         <div
           v-if="pickingIcon"
           class="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4"
-          @click.self="pickingIcon = false"
           @keydown.esc="pickingIcon = false"
         >
           <div class="card flex max-h-[80dvh] w-full max-w-sm flex-col gap-4 p-5 shadow-xl">

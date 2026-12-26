@@ -72,7 +72,6 @@ async function create() {
       <div
         v-if="adding"
         class="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4"
-        @click.self="adding = false"
         @keydown.esc="adding = false"
       >
         <form class="card w-full max-w-[21rem] space-y-5 p-5 shadow-xl" @submit.prevent="create">
@@ -102,7 +101,6 @@ async function create() {
       <div
         v-if="adding && showCurrencies"
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4"
-        @click.self="showCurrencies = false"
         @keydown.esc="showCurrencies = false"
       >
         <div class="card w-full max-w-[21rem] p-0 shadow-xl">

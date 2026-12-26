@@ -401,7 +401,6 @@ async function destroy() {
         <div
           v-if="detailOpen"
           class="fixed inset-0 z-[55] flex items-center justify-center bg-black/30 p-4"
-          @click.self="detailOpen = false"
         >
           <div class="card flex max-h-[85vh] w-full max-w-[26rem] flex-col gap-3 p-5 shadow-xl">
             <div class="flex shrink-0 items-center justify-between gap-2">
@@ -465,7 +464,6 @@ async function destroy() {
         <div
           v-if="editing"
           class="fixed inset-0 z-[55] flex items-center justify-center bg-black/30 p-4"
-          @click.self="editing = false"
         >
           <form class="card w-full max-w-[21rem] space-y-4 p-5 shadow-xl" @submit.prevent="rename">
             <div class="flex items-center justify-between gap-2">

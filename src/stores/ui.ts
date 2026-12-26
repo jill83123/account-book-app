@@ -15,6 +15,7 @@ export interface DialogState {
   confirmText: string
   cancelText: string
   danger: boolean
+  backdrop: boolean | 'static'
   input?: { value: string; placeholder?: string }
   resolve: (v: string | boolean | null) => void
 }
@@ -67,7 +68,7 @@ export const useUi = defineStore('ui', () => {
 
   function confirm(
     title: string,
-    opts: { message?: string; confirmText?: string; danger?: boolean } = {},
+    opts: { message?: string; confirmText?: string; danger?: boolean; backdrop?: boolean | 'static' } = {},
   ): Promise<boolean> {
     return new Promise((resolve) => {
       dialog.value = {
@@ -76,6 +77,7 @@ export const useUi = defineStore('ui', () => {
         confirmText: opts.confirmText ?? '確定',
         cancelText: '取消',
         danger: opts.danger ?? false,
+        backdrop: opts.backdrop ?? 'static',
         resolve: (v) => resolve(Boolean(v)),
       }
     })
@@ -83,7 +85,13 @@ export const useUi = defineStore('ui', () => {
 
   function prompt(
     title: string,
-    opts: { value?: string; placeholder?: string; confirmText?: string; message?: string } = {},
+    opts: {
+      value?: string
+      placeholder?: string
+      confirmText?: string
+      message?: string
+      backdrop?: boolean | 'static'
+    } = {},
   ): Promise<string | null> {
     return new Promise((resolve) => {
       dialog.value = {
@@ -92,6 +100,7 @@ export const useUi = defineStore('ui', () => {
         confirmText: opts.confirmText ?? '確定',
         cancelText: '取消',
         danger: false,
+        backdrop: opts.backdrop ?? 'static',
         input: { value: opts.value ?? '', placeholder: opts.placeholder },
         resolve: (v) => resolve(typeof v === 'string' ? v : null),
       }

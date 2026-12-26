@@ -2,7 +2,12 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { X } from '@/lib/uiIcons'
 
-const { fade = true } = defineProps<{ title?: string; fade?: boolean }>()
+const { fade = true, backdrop = 'static' } = defineProps<{
+  title?: string
+  fade?: boolean
+  /** `static` keeps the backdrop visible but prevents it from closing the sheet. */
+  backdrop?: boolean | 'static'
+}>()
 const open = defineModel<boolean>({ required: true })
 
 /** the fades above and below the pinned bars only make sense while the list actually scrolls */
@@ -49,7 +54,11 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="open" class="fixed inset-0 z-40 touch-none bg-black/30" @click="open = false" />
+      <div
+        v-if="open && backdrop"
+        class="fixed inset-0 z-40 touch-none bg-black/30"
+        @click="backdrop !== 'static' && (open = false)"
+      />
     </Transition>
     <Transition name="sheet">
       <!-- the title stays put and only the content below it scrolls, so a scrollbar never runs along the rounded corners -->

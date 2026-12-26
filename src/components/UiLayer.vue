@@ -45,6 +45,10 @@ function submit() {
     ui.closeDialog(v)
   } else ui.closeDialog(true)
 }
+
+function closeFromBackdrop() {
+  if (ui.dialog?.backdrop !== 'static') ui.closeDialog(null)
+}
 </script>
 
 <template>
@@ -52,12 +56,13 @@ function submit() {
     <Transition name="fade">
       <div
         v-if="ui.dialog"
-        class="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4"
+        class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+        :class="ui.dialog.backdrop && 'bg-black/30'"
         :style="{
           paddingTop: `calc(1rem + ${offsetTop}px)`,
           paddingBottom: `calc(1rem + ${keyboard}px)`,
         }"
-        @click.self="ui.closeDialog(null)"
+        @click.self="closeFromBackdrop"
         @keydown.esc="ui.closeDialog(null)"
       >
         <form class="card w-full max-w-[21rem] space-y-5 p-5 shadow-xl" @submit.prevent="submit">
