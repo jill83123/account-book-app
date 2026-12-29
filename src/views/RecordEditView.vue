@@ -79,8 +79,6 @@ interface LineForm {
   wasRemembered: boolean
   /** the parts of the item, typed as a name and an amount */
   details: { id: string; name: string; amountText: string; qtyText: string }[]
-  /** the item amount last filled in from the parts, so a different typed amount is left alone */
-  autoSum?: number
 }
 
 const route = useRoute()
@@ -878,7 +876,6 @@ function useDetail(sug: { name: string; amount: number }) {
       amountText: sug.amount ? String(sug.amount) : '',
       qtyText: '',
     })
-  syncDetails()
 }
 
 /** the part being added or edited in the small window */
@@ -895,20 +892,6 @@ function calcPart() {
   const price = evalExpr(p.priceText) ?? 0
   const qty = evalExpr(p.qtyText, 2) || 1
   p.amountText = String(Math.round(price * qty * 100) / 100)
-}
-/** with a subtotal typed, the unit price follows subtotal divided by count */
-function setSubtotal(v: string) {
-  const p = partEdit.value
-  if (!p) return
-  p.amountText = v
-  if (!v.trim()) {
-    p.priceText = ''
-    return
-  }
-  const total = evalExpr(v)
-  if (total == null) return
-  const qty = evalExpr(p.qtyText, 2) || 1
-  p.priceText = String(Math.round((total / qty) * 10000) / 10000)
 }
 function addDetail() {
   partEdit.value = { id: uid(), name: '', qtyText: '', priceText: '', amountText: '', isNew: true }
@@ -934,23 +917,15 @@ function savePart() {
   if (!p) return
   partEdit.value = null
   // nothing typed: nothing to add
-  if (!p.name.trim() && !p.priceText.trim() && !p.amountText.trim()) return
+  if (!p.name.trim() && !p.priceText.trim()) return
   const list = line.value.details
-  let unit: string
-  if (p.priceText.trim()) unit = p.priceText
-  else {
-    const qty = evalExpr(p.qtyText, 2) || 1
-    unit = String(Math.round(((evalExpr(p.amountText) ?? 0) / qty) * 10000) / 10000)
-  }
-  const next = { id: p.id, name: p.name, qtyText: p.qtyText, amountText: unit }
+  const next = { id: p.id, name: p.name, qtyText: p.qtyText, amountText: p.priceText }
   const i = list.findIndex((x) => x.id === p.id)
   if (i >= 0) list[i] = next
   else list.push(next)
-  syncDetails()
 }
 function removeDetail(id: string) {
   line.value.details = line.value.details.filter((d) => d.id !== id)
-  syncDetails()
 }
 async function dropPart(id: string) {
   const d = line.value.details.find((x) => x.id === id)
@@ -1050,17 +1025,6 @@ onBeforeUnmount(() => endPartDrag())
 /** the parts added up */
 const detailSum = (l: LineForm) =>
   Math.round(l.details.reduce((n, d) => n + subtotalOf(d), 0) * 100) / 100
-/** the item's amount follows the parts as long as nobody typed a different one; if one was typed, the gap is only pointed out */
-function syncDetails() {
-  const l = line.value
-  if (!l.details.some((d) => d.amountText.trim())) return
-  const sum = detailSum(l)
-  const typed = l.amountText.trim() ? evalExpr(l.amountText) : null
-  if (typed == null || typed === l.autoSum) {
-    l.amountText = String(sum)
-    l.autoSum = sum
-  }
-}
 /** how far the parts are from the item's amount, once both are filled in */
 const detailGap = computed(() => {
   const l = line.value
@@ -1825,13 +1789,13 @@ function cancel() {
               <span class="relative block">
                 <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted">{{ foreign ? currency : '$' }}</span>
                 <input
-                  class="input w-full !pr-3 text-right"
+                  class="input w-full !pr-3 text-right disabled:opacity-60"
                   :class="foreign ? '!pl-11' : '!pl-7'"
                   type="number"
                   step="any"
                   :value="partEdit.amountText"
                   placeholder="小計"
-                  @input="setSubtotal(($event.target as HTMLInputElement).value)"
+                  disabled
                 />
               </span>
             </div>
