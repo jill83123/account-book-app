@@ -77,7 +77,7 @@
 - `src/stores/data.ts`：`useData`；每張表的即時資料，`sortedAccounts`、`sortedLedgers`、`sortedCategories`、`sortedRecords`；對照表 `catMap`、`accMap`、`ledgerMap`、`merchantMap`、`memberMap`、`memberName`；`counted`（算餘額與帳單用）、`balances`、`ledgerId`、`writeLedgerId`、`ledgerRecords`、`childrenOf`、`catPath`、`catName`、`start`、`ready`。
 - `src/stores/settings.ts`：`useSettings`；只存本機（localStorage 的 `ab.settings`），欄位見下；`stopSavingSettings` 在清除資料後擋住舊設定寫回。
 - `src/stores/ui.ts`：`useUi`；`toasts`、`toast`、`dismiss`、`dialog`、`confirm`、`prompt`、`closeDialog`（給 `UiLayer`）；`draft`（掃描後交給編輯頁的草稿）；`selectedDate`（首頁選的日期）；`viewingId`、`viewRecord`（開記錄查看視窗）；`selecting`、`selectedIds`、`startSelect`、`stopSelect`、`toggleSelect`（批次選取）。
-- `src/stores/sync.ts`：`useSync`；登入、中斷、同步、自動同步與補齊、雲端備份與還原、清除雲端；`unsynced`、`syncing`、`catchingUp`、`signedIn`、`backups`。
+- `src/stores/sync.ts`：`useSync`；登入、中斷、同步、自動同步與補齊、雲端備份與還原、刪除備份、清除雲端；`unsynced`、`syncing`、`catchingUp`、`signedIn`、`backups`。
 - `src/stores/push.ts`：`usePush`；背景推播的開啟、關閉、測試與提醒時段上傳。
 - `src/stores/reminders.ts`：`useReminders`；`all`、`list`、`archive`、`archiveNow`、`forget`、`restore`；結束的提醒自動進封存。
 - `src/stores/members.ts`：`useMembers`；`list`、`usage`、`nameOf`、`add`、`resolve`、`rename`、`remove`、`taken`、`takenHint`、`hasLoans`。

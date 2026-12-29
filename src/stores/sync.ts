@@ -142,6 +142,16 @@ export const useSync = defineStore('sync', () => {
     }
   }
 
+  async function deleteBackup(id: string) {
+    backingUp.value = true
+    try {
+      await deleteFile(await accessToken(), id)
+      await refreshBackups()
+    } finally {
+      backingUp.value = false
+    }
+  }
+
   /** Put a backup back as the current data (the one before is kept as a manual backup), then sync it everywhere. */
   async function restoreBackup(id: string) {
     backingUp.value = true
@@ -300,5 +310,5 @@ export const useSync = defineStore('sync', () => {
     void catchUp()
   }
 
-  return { syncing, catchingUp, error, signedIn, unsynced, backups, backingUp, refreshBackups, backupNow, restoreBackup, connect, disconnect, wipeCloud, sync, refresh, init }
+  return { syncing, catchingUp, error, signedIn, unsynced, backups, backingUp, refreshBackups, backupNow, restoreBackup, deleteBackup, connect, disconnect, wipeCloud, sync, refresh, init }
 })

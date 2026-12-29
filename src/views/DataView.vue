@@ -64,11 +64,23 @@ async function backupNow() {
   }
 }
 
-async function restore(id: string) {
-  if (!(await ui.confirm('還原這份備份？', { message: '目前的資料會被備份的內容取代，還原前會先自動備份目前的資料。', danger: true, confirmText: '還原' }))) return
+async function restore(b: { id: string; time: number }) {
+  const label = when(b.time)
+  if (!(await ui.confirm(`還原 ${label} 的備份？`, { message: '目前的資料會被備份的內容取代，還原前會先自動備份目前的資料。', danger: true, confirmText: '還原' }))) return
   try {
-    await sync.restoreBackup(id)
-    ui.toast('已還原', 'success')
+    await sync.restoreBackup(b.id)
+    ui.toast(`已還原 ${label} 的備份`, 'success')
+  } catch (e) {
+    ui.toast(e instanceof Error ? e.message : String(e), 'error')
+  }
+}
+
+async function removeBackup(b: { id: string; time: number }) {
+  const label = when(b.time)
+  if (!(await ui.confirm(`刪除 ${label} 的備份？`, { message: '刪除後就無法還原了。', danger: true, confirmText: '刪除' }))) return
+  try {
+    await sync.deleteBackup(b.id)
+    ui.toast(`已刪除 ${label} 的備份`, 'success')
   } catch (e) {
     ui.toast(e instanceof Error ? e.message : String(e), 'error')
   }
@@ -197,7 +209,10 @@ async function wipe(withCloud = false) {
             <div class="divide-y divide-line">
               <div v-for="b in g.rows" :key="b.id" class="flex items-center gap-2 py-0.5">
                 <span class="min-w-0 flex-1 text-sm font-medium tabular-nums">{{ when(b.time) }}<span class="ml-2 text-xs font-normal text-muted">{{ b.records }} 筆</span></span>
-                <button class="icon-btn -mr-2 size-8 border-0 bg-transparent text-muted" :disabled="sync.backingUp" aria-label="還原" title="還原" @click="restore(b.id)"><RotateCcw :size="16" /></button>
+                <div class="flex shrink-0 items-center">
+                  <button v-if="g.kind === 'manual'" class="icon-btn size-8 border-0 bg-transparent text-muted" :disabled="sync.backingUp" aria-label="刪除" title="刪除" @click="removeBackup(b)"><Trash2 :size="16" /></button>
+                  <button class="icon-btn -mr-2 size-8 border-0 bg-transparent text-muted" :disabled="sync.backingUp" aria-label="還原" title="還原" @click="restore(b)"><RotateCcw :size="16" /></button>
+                </div>
               </div>
               <p v-if="!g.rows.length" class="py-2 text-xs text-muted">還沒有備份</p>
             </div>
