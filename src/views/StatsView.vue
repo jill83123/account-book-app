@@ -5,6 +5,7 @@
  */
 const remembered = {
   tab: 'stats' as 'stats' | 'budget' | 'items',
+  groupBy: 'item' as 'item' | 'merchant' | 'who',
   mode: 'month' as 'month' | 'year' | 'range',
   flow: 'expense' as 'expense' | 'income',
   month: '',
@@ -83,6 +84,7 @@ watch([tab, mode, flow, month, year, rangeFrom, rangeTo], () =>
 onBeforeRouteLeave((dest) => {
   const keep = dest.path.startsWith('/record/')
   Object.assign(remembered, {
+    groupBy: keep ? groupBy.value : 'item',
     expandedId: keep ? expandedId.value : '',
     subId: keep ? subId.value : '',
     pickMonth: keep ? pickMonth.value : '',
@@ -258,7 +260,8 @@ function trendOf(id: string) {
 const pct = (n: number) => (shownTotal.value ? Math.round((n / shownTotal.value) * 100) : 0)
 
 /** what the 內容 list is grouped by */
-const groupBy = ref<'item' | 'merchant' | 'who'>('item')
+const groupBy = ref<'item' | 'merchant' | 'who'>(remembered.groupBy)
+watch(groupBy, (v) => (remembered.groupBy = v))
 const groupLabel = computed(() => ({ item: '品項', merchant: '商家', who: '同行' })[groupBy.value])
 const recById = computed(() => new Map(data.records.map((r) => [r.id, r])))
 /** the row(s) an entry belongs to */
