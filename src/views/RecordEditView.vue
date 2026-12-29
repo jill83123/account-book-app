@@ -797,13 +797,18 @@ const canInstall = computed(
 )
 
 // ---- the parts of an item (a burger and a tea): names and amounts, no categories
-/** what a part cost, as typed (the quantity is only a count) */
-const subtotalOf = (d: { amountText: string }) => evalExpr(d.amountText) ?? 0
+/** a part's unit price, as typed */
+const unitOf = (d: { amountText: string }) => evalExpr(d.amountText) ?? 0
+/** how many of the part */
+const qtyOf = (d: { qtyText: string }) => evalExpr(d.qtyText, 2) || 1
+/** what a part cost in total: unit price times count */
+const subtotalOf = (d: { amountText: string; qtyText: string }) =>
+  Math.round(unitOf(d) * qtyOf(d) * 100) / 100
 const detailsOf = (l: LineForm) =>
   l.details
     .map((d) => {
       const qty = evalExpr(d.qtyText, 2) ?? 0
-      return { name: d.name.trim(), amount: subtotalOf(d), ...(qty > 0 ? { qty } : {}) }
+      return { name: d.name.trim(), amount: unitOf(d), ...(qty > 0 ? { qty } : {}) }
     })
     .filter((d) => d.name || d.amount)
 
@@ -877,22 +882,42 @@ function useDetail(sug: { name: string; amount: number }) {
 }
 
 /** the part being added or edited in the small window */
-/** `priceText` only helps work out the subtotal; it is not kept */
+/** `priceText` is the unit price that gets saved; `amountText` is the subtotal worked out from it */
 const partEdit = ref<{ id: string; name: string; qtyText: string; priceText: string; amountText: string; isNew: boolean } | null>(null)
 /** with a unit price typed, the subtotal follows price times count (one when no count) */
 function calcPart() {
   const p = partEdit.value
   if (!p) return
-  const price = evalExpr(p.priceText)
-  if (!price) return
-  const qty = evalExpr(p.qtyText) || 1
+  if (!p.priceText.trim()) {
+    p.amountText = ''
+    return
+  }
+  const price = evalExpr(p.priceText) ?? 0
+  const qty = evalExpr(p.qtyText, 2) || 1
   p.amountText = String(Math.round(price * qty * 100) / 100)
+}
+/** with a subtotal typed, the unit price follows subtotal divided by count */
+function setSubtotal(v: string) {
+  const p = partEdit.value
+  if (!p) return
+  p.amountText = v
+  if (!v.trim()) {
+    p.priceText = ''
+    return
+  }
+  const total = evalExpr(v)
+  if (total == null) return
+  const qty = evalExpr(p.qtyText, 2) || 1
+  p.priceText = String(Math.round((total / qty) * 10000) / 10000)
 }
 function addDetail() {
   partEdit.value = { id: uid(), name: '', qtyText: '', priceText: '', amountText: '', isNew: true }
 }
 function editDetail(d: LineForm['details'][number]) {
-  partEdit.value = { id: d.id, name: d.name, qtyText: d.qtyText, priceText: '', amountText: d.amountText, isNew: false }
+  const unit = d.amountText
+  const qty = qtyOf(d)
+  const subtotal = unit.trim() ? String(Math.round(unitOf(d) * qty * 100) / 100) : ''
+  partEdit.value = { id: d.id, name: d.name, qtyText: d.qtyText, priceText: unit, amountText: subtotal, isNew: false }
 }
 const partNameEl = ref<HTMLInputElement>()
 watch(
@@ -909,9 +934,15 @@ function savePart() {
   if (!p) return
   partEdit.value = null
   // nothing typed: nothing to add
-  if (!p.name.trim() && !p.amountText.trim()) return
+  if (!p.name.trim() && !p.priceText.trim() && !p.amountText.trim()) return
   const list = line.value.details
-  const next = { id: p.id, name: p.name, qtyText: p.qtyText, amountText: p.amountText }
+  let unit: string
+  if (p.priceText.trim()) unit = p.priceText
+  else {
+    const qty = evalExpr(p.qtyText, 2) || 1
+    unit = String(Math.round(((evalExpr(p.amountText) ?? 0) / qty) * 10000) / 10000)
+  }
+  const next = { id: p.id, name: p.name, qtyText: p.qtyText, amountText: unit }
   const i = list.findIndex((x) => x.id === p.id)
   if (i >= 0) list[i] = next
   else list.push(next)
@@ -1800,7 +1831,7 @@ function cancel() {
                   step="any"
                   :value="partEdit.amountText"
                   placeholder="小計"
-                  @input="partEdit.amountText = ($event.target as HTMLInputElement).value"
+                  @input="setSubtotal(($event.target as HTMLInputElement).value)"
                 />
               </span>
             </div>
